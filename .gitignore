@@ -1,0 +1,7 @@
+*.exe
+/dist/
+/syscadence
+*.pcap
+.terraform/
+*.tfstate*
+.env
