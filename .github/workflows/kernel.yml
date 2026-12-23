@@ -1,0 +1,103 @@
+# Builds the eBPF programs and runs them on real kernels.
+name: kernel
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kernel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bpf-objects:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install the compiler and headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-18 llvm-18 libbpf-dev linux-libc-dev make
+      # Building into another directory keeps committed objects as they are, so
+      # that they can be compared.
+      - name: Build, and compare with committed objects if there are any
+        run: make -C bpf check CHECK_DIR="$RUNNER_TEMP/bpf-objects"
+      - name: Show what is inside
+        run: |
+          for object in "$RUNNER_TEMP"/bpf-objects/*.o; do
+            llvm-readelf-18 --sections "$object"
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: bpf-objects
+          path: ${{ runner.temp }}/bpf-objects/*.o
+          if-no-files-found: error
+
+  live:
+    needs: bpf-objects
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v7
+        with:
+          name: bpf-objects
+          path: internal/sensor/objects
+      - name: Kernel
+        run: uname -r && test -r /sys/kernel/btf/vmlinux
+      - name: Unit tests
+        run: go test ./internal/sensor
+      - name: Live test
+        run: |
+          go test -c -o "$RUNNER_TEMP/sensor.test" ./internal/sensor
+          cd internal/sensor
+          sudo env SYSCADENCE_LIVE=required "$RUNNER_TEMP/sensor.test" -test.run '^TestLive$' -test.v -test.timeout 5m
+
+  # Other kernels in small virtual machines. This job informs only: the images
+  # and the tool belong to other projects and change without notice.
+  kernels:
+    needs: bpf-objects
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        kernel: ["6.1.196", "6.6.166", "6.12.123", "6.18.70", "stable"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v7
+        with:
+          name: bpf-objects
+          path: internal/sensor/objects
+      - uses: go-vimto/vimto@v0.5.0 # has no major version tag yet
+      # The test skips itself when it cannot run, and it is not documented whether
+      # the machine sees our environment. So the output has to show a pass.
+      - name: Live test
+        shell: bash
+        run: |
+          vimto -kernel "ghcr.io/cilium/ci-kernels:${{ matrix.kernel }}" -- \
+            go test ./internal/sensor -run '^TestLive$' -v -timeout 5m | tee "$RUNNER_TEMP/live.log"
+          grep -q -e '^--- PASS: TestLive' "$RUNNER_TEMP/live.log"

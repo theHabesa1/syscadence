@@ -1,0 +1,84 @@
+id: 7cc12bd5-9f8c-4d8e-aa5f-e5ad5c2b0018
+name: Burst of program lookups with which
+status: experimental
+description: >-
+  A host asks for twenty different programs with "which" or "command -v" in two minutes, one shell
+  for each question. HexStrike AI does this for 124 tools each time its health check runs. The
+  rule does not name any tool. Lookups that a script makes with a shell builtin start no process
+  and are not seen.
+severity: medium
+attack: [T1518]
+tactics: [Discovery]
+source: process
+match:
+  all:
+    - {field: host.os, op: eq, value: linux}
+    - field: process.command_line
+      op: regex
+      value: '(?:^|[\s/])(?:which|command\s+-v)\s+(?:-a\s+)?[a-z0-9][a-z0-9._+-]*\s*$'
+threshold:
+  group_by: [host.name]
+  distinct: process.command_line
+  count: 20
+  window: 2m
+false_positives:
+  - 'Installers and build scripts that check for many programs'
+  - 'Inventory software'
+references:
+  - https://github.com/0x4m4/hexstrike-ai/blob/d689933ff579d839c676c82b231f8e98326c5f04/hexstrike_server.py#L9023-L9103
+  - https://attack.mitre.org/techniques/T1518/
+tests:
+  - name: 'twenty lookups in a minute'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:03Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which masscan'}
+      - {time: '2026-12-01T10:00:06Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which rustscan'}
+      - {time: '2026-12-01T10:00:09Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which amass'}
+      - {time: '2026-12-01T10:00:12Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which subfinder'}
+      - {time: '2026-12-01T10:00:15Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nuclei'}
+      - {time: '2026-12-01T10:00:18Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which gobuster'}
+      - {time: '2026-12-01T10:00:21Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which dirsearch'}
+      - {time: '2026-12-01T10:00:24Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which ffuf'}
+      - {time: '2026-12-01T10:00:27Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which feroxbuster'}
+      - {time: '2026-12-01T10:00:30Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nikto'}
+      - {time: '2026-12-01T10:00:33Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which sqlmap'}
+      - {time: '2026-12-01T10:00:36Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which hydra'}
+      - {time: '2026-12-01T10:00:39Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which john'}
+      - {time: '2026-12-01T10:00:42Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which hashcat'}
+      - {time: '2026-12-01T10:00:45Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which medusa'}
+      - {time: '2026-12-01T10:00:48Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which wpscan'}
+      - {time: '2026-12-01T10:00:51Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which dalfox'}
+      - {time: '2026-12-01T10:00:54Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which katana'}
+      - {time: '2026-12-01T10:00:57Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which httpx'}
+  - name: 'the same lookup again and again'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:03Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:06Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:09Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:12Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:15Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:18Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:21Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:24Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:27Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:30Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:33Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:36Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:39Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:42Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:45Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:48Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:51Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:54Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+      - {time: '2026-12-01T10:00:57Z', host.os: 'linux', host.name: 'web-01', process.name: 'which', process.command_line: 'which nmap'}
+  - name: 'a few build tools'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: '/bin/sh -c which gcc'}
+      - {time: '2026-12-01T10:00:03Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: '/bin/sh -c which make'}
+      - {time: '2026-12-01T10:00:06Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: '/bin/sh -c which cmake'}
+      - {time: '2026-12-01T10:00:09Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: '/bin/sh -c which python3'}
+      - {time: '2026-12-01T10:00:12Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: '/bin/sh -c which node'}

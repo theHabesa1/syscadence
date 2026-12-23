@@ -1,0 +1,61 @@
+id: 2051b976-68cf-43db-af1c-15102ddf99fa
+name: Each shell command writes to its own random file
+status: experimental
+description: >-
+  Eight shell commands within an hour send their output to files whose names end in a random
+  hexadecimal tag. In the intrusion that DIVD examined, more than two thousand such files were
+  left behind, one for each command, and the attacker fetched them over HTTP. The endings and the
+  length of the tag come from that single case.
+severity: medium
+attack: [T1074.001]
+tactics: [Collection]
+source: process
+match:
+  all:
+    - {field: host.os, op: eq, value: linux}
+    - {field: process.name, op: in, catalog: shells}
+    - {field: process.command_line, op: regex, value: '>\s*\S*_[0-9a-f]{8,32}\.(?:out|txt)\b'}
+threshold:
+  group_by: [host.name]
+  distinct: process.command_line
+  count: 8
+  window: 1h
+false_positives:
+  - 'Job schedulers and build systems that log each step to a file with a random name'
+references:
+  - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+  - https://attack.mitre.org/techniques/T1074/001/
+tests:
+  - name: 'eight commands with eight files'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c id > /var/tmp/n1out_a1b2c3d04e5f.txt 2>&1'}
+      - {time: '2026-12-01T10:01:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c uname -a > /var/tmp/n1out_a1b2c3d14e5f.txt 2>&1'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c cat /etc/passwd > /var/tmp/n1out_a1b2c3d24e5f.txt 2>&1'}
+      - {time: '2026-12-01T10:03:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ss -lntp > /var/tmp/n1out_a1b2c3d34e5f.txt 2>&1'}
+      - {time: '2026-12-01T10:04:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ls -la /var/www > /var/tmp/n1out_a1b2c3d44e5f.txt 2>&1'}
+      - {time: '2026-12-01T10:05:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c env > /var/tmp/n1out_a1b2c3d54e5f.txt 2>&1'}
+      - {time: '2026-12-01T10:06:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c df -h > /var/tmp/n1out_a1b2c3d64e5f.txt 2>&1'}
+      - {time: '2026-12-01T10:07:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ps aux > /var/tmp/n1out_a1b2c3d74e5f.txt 2>&1'}
+  - name: 'fixed log names'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c id > /var/log/step_0.txt 2>&1'}
+      - {time: '2026-12-01T10:01:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c uname -a > /var/log/step_1.txt 2>&1'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c cat /etc/passwd > /var/log/step_2.txt 2>&1'}
+      - {time: '2026-12-01T10:03:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ss -lntp > /var/log/step_3.txt 2>&1'}
+      - {time: '2026-12-01T10:04:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ls -la /var/www > /var/log/step_4.txt 2>&1'}
+      - {time: '2026-12-01T10:05:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c env > /var/log/step_5.txt 2>&1'}
+      - {time: '2026-12-01T10:06:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c df -h > /var/log/step_6.txt 2>&1'}
+      - {time: '2026-12-01T10:07:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ps aux > /var/log/step_7.txt 2>&1'}
+  - name: 'one file for all'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c date > /var/tmp/run_0a1b2c3d4e.txt'}
+      - {time: '2026-12-01T10:01:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c date > /var/tmp/run_0a1b2c3d4e.txt'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c date > /var/tmp/run_0a1b2c3d4e.txt'}
+      - {time: '2026-12-01T10:03:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c date > /var/tmp/run_0a1b2c3d4e.txt'}
+      - {time: '2026-12-01T10:04:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c date > /var/tmp/run_0a1b2c3d4e.txt'}
+      - {time: '2026-12-01T10:05:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c date > /var/tmp/run_0a1b2c3d4e.txt'}
+      - {time: '2026-12-01T10:06:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c date > /var/tmp/run_0a1b2c3d4e.txt'}
+      - {time: '2026-12-01T10:07:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c date > /var/tmp/run_0a1b2c3d4e.txt'}

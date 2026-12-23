@@ -1,0 +1,75 @@
+id: c88431d6-44e9-4e61-a2c4-7c650375b8b7
+name: One AWS credential is refused for eight different actions
+status: experimental
+description: >-
+  One access key is denied, or gets a dry-run answer, for eight different actions within ten
+  minutes. A program that lost a permission fails with the same action again and again. Someone
+  who wants to know what a key can do fails with many. The count is per credential, so other
+  traffic in the account does not hide it.
+severity: medium
+attack: [T1580, T1087.004]
+tactics: [Discovery]
+source: cloud_aws
+match:
+  field: cloud.error_code
+  op: in
+  values: [AccessDenied, AccessDeniedException, UnauthorizedOperation, Client.UnauthorizedOperation, DryRunOperation, Client.DryRunOperation]
+threshold:
+  group_by: [cloud.credential]
+  distinct: cloud.action
+  count: 8
+  window: 10m
+false_positives:
+  - 'A cloud security scanner with too few permissions'
+  - 'A person who opens many console pages with a restricted role'
+  - 'A new deployment role that is still being tuned'
+references:
+  - https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/
+  - https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html
+  - https://docs.aws.amazon.com/AWSEC2/latest/APIReference/errors-overview.html
+  - https://attack.mitre.org/techniques/T1580/
+tests:
+  - name: 'eight refused actions'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'iam.amazonaws.com', cloud.action: 'ListUsers', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'ec2.amazonaws.com', cloud.action: 'DescribeInstances', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:01:00Z', cloud.service: 'secretsmanager.amazonaws.com', cloud.action: 'ListSecrets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:01:20Z', cloud.service: 'lambda.amazonaws.com', cloud.action: 'ListFunctions20150331', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:01:40Z', cloud.service: 'rds.amazonaws.com', cloud.action: 'DescribeDBInstances', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:02:00Z', cloud.service: 'kms.amazonaws.com', cloud.action: 'ListKeys', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:02:20Z', cloud.service: 'sns.amazonaws.com', cloud.action: 'ListTopics', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+  - name: 'one refused action, repeated'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:01:00Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:01:20Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:01:40Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:02:00Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:02:20Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+  - name: 'the actions are allowed'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'iam.amazonaws.com', cloud.action: 'ListUsers', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'ec2.amazonaws.com', cloud.action: 'DescribeInstances', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:01:00Z', cloud.service: 'secretsmanager.amazonaws.com', cloud.action: 'ListSecrets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:01:20Z', cloud.service: 'lambda.amazonaws.com', cloud.action: 'ListFunctions20150331', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:01:40Z', cloud.service: 'rds.amazonaws.com', cloud.action: 'DescribeDBInstances', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:02:00Z', cloud.service: 'kms.amazonaws.com', cloud.action: 'ListKeys', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:02:20Z', cloud.service: 'sns.amazonaws.com', cloud.action: 'ListTopics', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+  - name: 'eight keys with one failure each'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'iam.amazonaws.com', cloud.action: 'ListUsers', cloud.credential: 'AKIAIOSFODNN7EXAMPL0', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPL1', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'ec2.amazonaws.com', cloud.action: 'DescribeInstances', cloud.credential: 'AKIAIOSFODNN7EXAMPL2', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:01:00Z', cloud.service: 'secretsmanager.amazonaws.com', cloud.action: 'ListSecrets', cloud.credential: 'AKIAIOSFODNN7EXAMPL3', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:01:20Z', cloud.service: 'lambda.amazonaws.com', cloud.action: 'ListFunctions20150331', cloud.credential: 'AKIAIOSFODNN7EXAMPL4', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:01:40Z', cloud.service: 'rds.amazonaws.com', cloud.action: 'DescribeDBInstances', cloud.credential: 'AKIAIOSFODNN7EXAMPL5', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:02:00Z', cloud.service: 'kms.amazonaws.com', cloud.action: 'ListKeys', cloud.credential: 'AKIAIOSFODNN7EXAMPL6', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+      - {time: '2026-12-01T10:02:20Z', cloud.service: 'sns.amazonaws.com', cloud.action: 'ListTopics', cloud.credential: 'AKIAIOSFODNN7EXAMPL7', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}

@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Interactsh label below any domain",
+    "leql": {
+      "statement": "where(query = /.*(?:^|\\.)[0-9a-v]{20}[ybndrfg8ejkmcpqxot1uwisza345h769]{13}\\.[^.]+\\..*/i)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

@@ -1,0 +1,96 @@
+id: 6055a0f6-5cf4-4188-a831-ab6f8e7ef33c
+name: One Google Cloud identity mints many tokens
+status: experimental
+description: >-
+  One identity asks the IAM Credentials service for twenty tokens or signatures from one address
+  within five minutes. This is how a stolen identity tries which other accounts it may use.
+  Workloads that act for other accounts do it all day, so expect to add exceptions. The calls
+  appear only when Data Access logs of the type DATA_READ are switched on for IAM.
+severity: low
+attack: [T1550.001]
+tactics: [LateralMovement]
+source: cloud_gcp
+match:
+  all:
+    - {field: cloud.service, op: eq, value: iamcredentials.googleapis.com}
+    - {field: cloud.action, op: in, values: [GenerateAccessToken, GenerateIdToken, SignBlob, SignJwt]}
+threshold:
+  group_by: [cloud.principal, cloud.source_ip]
+  count: 20
+  window: 5m
+false_positives:
+  - 'Workload identity federation and other planned impersonation'
+  - 'Applications that sign storage links'
+references:
+  - https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds
+  - https://attack.mitre.org/techniques/T1550/001/
+tests:
+  - name: 'twenty tokens in five minutes'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:00:10Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:00:30Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:00:50Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:01:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:01:10Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:01:20Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:01:30Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:01:40Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:01:50Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:02:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:02:10Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:02:20Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:02:30Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:02:40Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:02:50Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:03:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:03:10Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+  - name: 'one token each hour'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T11:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T12:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T13:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T14:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T15:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T16:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T17:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T18:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T19:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T20:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T21:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T22:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T23:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-02T00:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-02T01:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-02T02:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-02T03:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-02T04:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-02T05:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+  - name: 'twenty addresses with one token each'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.1', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:00:10Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.2', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.3', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:00:30Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.4', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.5', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:00:50Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.6', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:01:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:01:10Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.8', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:01:20Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.9', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:01:30Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.10', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:01:40Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.11', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:01:50Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.12', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:02:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.13', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:02:10Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.14', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:02:20Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.15', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:02:30Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.16', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:02:40Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.17', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:02:50Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.18', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:03:00Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.19', cloud.account: 'example-project'}
+      - {time: '2026-12-01T10:03:10Z', cloud.service: 'iamcredentials.googleapis.com', cloud.action: 'GenerateAccessToken', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.20', cloud.account: 'example-project'}

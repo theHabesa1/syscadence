@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Burst of program lookups with which",
+    "leql": {
+      "statement": "where(os_type IIN [\"linux\"] AND process.cmd_line = /.*(?:^|[\\s\\/])(?:which|command\\s+-v)\\s+(?:-a\\s+)?[a-z0-9][a-z0-9._+-]*\\s*$/i) groupby(hostname) calculate(unique:process.cmd_line) having(unique:process.cmd_line >= 20) sort(desc) limit(100)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

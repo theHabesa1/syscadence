@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Service starts a shell that shapes its output for a reader",
+    "leql": {
+      "statement": "where(os_type IIN [\"linux\"] AND parent_process.name IIN [\"apache2\", \"caddy\", \"httpd\", \"lighttpd\", \"mariadbd\", \"mongod\", \"mysqld\", \"nginx\", \"oracle\", \"php-cgi\", \"php-fpm\", \"php-fpm8.1\", \"php-fpm8.2\", \"php-fpm8.3\", \"php-fpm8.4\", \"postgres\", \"redis-server\", \"sqlservr\"] AND process.name IIN [\"ash\", \"bash\", \"busybox\", \"cmd\", \"dash\", \"fish\", \"ksh\", \"powershell\", \"pwsh\", \"sh\", \"zsh\"] AND process.cmd_line = /.*(?:\\|\\s*(?:head|tail)\\s+-|echo\\s+['\"]?={2,}).*/i)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

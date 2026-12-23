@@ -1,0 +1,61 @@
+id: 7f35d0a2-0ca8-4350-acbf-2a0f7ac699e1
+name: One client fetches many text files with random names
+status: experimental
+description: >-
+  One address downloads five different .txt, .out or .log files within an hour whose names end in
+  a random hexadecimal tag, and the server has them all. In the intrusion that DIVD examined, the
+  agent wrote the output of each command to such a file below the web root and then fetched it.
+  Look for the process that writes the files.
+severity: high
+attack: [T1505.003, T1041]
+tactics: [Persistence, Exfiltration]
+source: web
+match:
+  all:
+    - {field: http.method, op: eq, value: GET}
+    - {field: http.status, op: eq, value: '200'}
+    - {field: http.path, op: regex, value: '_[0-9a-f]{8,32}\.(?:txt|out|log)$'}
+threshold:
+  group_by: [source.ip, host.name]
+  distinct: http.path
+  count: 5
+  window: 1h
+false_positives:
+  - 'A site that offers reports or licence texts with a hash in the file name'
+  - 'A build server that publishes logs'
+references:
+  - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+  - https://attack.mitre.org/techniques/T1505/003/
+tests:
+  - name: 'five output files'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d04e5f.txt', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:00:30Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d14e5f.txt', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:01:00Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d24e5f.txt', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:01:30Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d34e5f.txt', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:02:00Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d44e5f.txt', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+  - name: 'guessed names that do not exist'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d04e5f.txt', http.status: '404', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:00:30Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d14e5f.txt', http.status: '404', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:01:00Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d24e5f.txt', http.status: '404', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:01:30Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d34e5f.txt', http.status: '404', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:02:00Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d44e5f.txt', http.status: '404', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+  - name: 'scripts with a hash in the name'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', http.method: 'GET', http.path: '/assets/chunk_a1b2c3d04e5f.js', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:00:30Z', http.method: 'GET', http.path: '/assets/chunk_a1b2c3d14e5f.js', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:01:00Z', http.method: 'GET', http.path: '/assets/chunk_a1b2c3d24e5f.js', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:01:30Z', http.method: 'GET', http.path: '/assets/chunk_a1b2c3d34e5f.js', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:02:00Z', http.method: 'GET', http.path: '/assets/chunk_a1b2c3d44e5f.js', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+  - name: 'one file many times'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d14e5f.txt', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:00:30Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d14e5f.txt', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:01:00Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d14e5f.txt', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:01:30Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d14e5f.txt', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:02:00Z', http.method: 'GET', http.path: '/assets/n1out_a1b2c3d14e5f.txt', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}

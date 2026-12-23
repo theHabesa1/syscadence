@@ -1,0 +1,33 @@
+rule syscadence_ai_agent_drives_a_shell_on_a_server {
+  meta:
+    author = "Syscadence"
+    rule_id = "18cfc01b-b3d1-44c6-a44f-6c677077b2c1"
+    rule_title = "AI agent drives a shell on a server"
+    description = "An AI agent runs commands on a host that is configured as a server. There is no evidence of offensive work. Coding agents are normal on workstations, but an unattended agent on a server should be known to its owner."
+    severity = "MEDIUM"
+    status = "experimental"
+    mitre_attack_technique = "T1059"
+    mitre_attack_tactic = "Execution"
+    false_positives = "An approved operations agent; A developer who uses a coding agent over SSH; A build host that is configured as a server"
+    reference = "https://github.com/theHabesa1/syscadence/blob/main/docs/design.md https://attack.mitre.org/techniques/T1059/"
+
+  events:
+    $e.metadata.vendor_name = "Syscadence"
+    $e.metadata.product_event_type = "agent_verdict"
+    $e.security_result.detection_fields["class"] = "ai-agent-active" nocase
+    $e.security_result.detection_fields["host_role"] = "server" nocase
+
+  outcome:
+    $risk_score = max($e.security_result.risk_score)
+    $host = array_distinct($e.principal.hostname)
+    $session_id = array_distinct($e.security_result.detection_fields["session_id"])
+    $verdict_id = array_distinct($e.security_result.detection_fields["verdict_id"])
+    $summary = array_distinct($e.security_result.description)
+    $signals = array_distinct($e.security_result.detection_fields["signal"])
+    $framework = array_distinct($e.security_result.detection_fields["framework"])
+    $principal = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+
+  condition:
+    $e
+}

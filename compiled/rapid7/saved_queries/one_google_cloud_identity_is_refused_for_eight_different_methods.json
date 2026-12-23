@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: One Google Cloud identity is refused for eight different methods",
+    "leql": {
+      "statement": "where(source_json.protoPayload.status.code IN [7]) groupby(source_json.protoPayload.authenticationInfo.principalEmail) calculate(unique:source_json.protoPayload.methodName) having(unique:source_json.protoPayload.methodName >= 8) sort(desc) limit(100)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

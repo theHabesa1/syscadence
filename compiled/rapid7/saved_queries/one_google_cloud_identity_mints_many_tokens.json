@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: One Google Cloud identity mints many tokens",
+    "leql": {
+      "statement": "where(source_json.protoPayload.serviceName IIN [\"iamcredentials.googleapis.com\"] AND source_json.protoPayload.methodName IIN [\"GenerateAccessToken\", \"GenerateIdToken\", \"SignBlob\", \"SignJwt\"]) groupby(source_json.protoPayload.authenticationInfo.principalEmail, source_json.protoPayload.requestMetadata.callerIp) calculate(count) having(count >= 20) sort(desc) limit(100)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+rule syscadence_interactsh_label_below_any_domain {
+  meta:
+    author = "Syscadence"
+    rule_id = "0f663af9-a61d-48fa-a80e-fefd3a434fe9"
+    rule_title = "Interactsh label below any domain"
+    description = "A host asks for a name with a label of 33 characters that has the structure of an Interactsh callback. Lists of public callback domains miss private servers, which ARTEX uses by design. The rule looks at the structure and works for any domain. A lookup from one of your servers means that a payload probably worked, so find out which request caused it."
+    severity = "MEDIUM"
+    status = "experimental"
+    mitre_attack_technique = "T1190"
+    mitre_attack_tactic = "InitialAccess"
+    false_positives = "An authorised web application test; A service that builds host names of 33 characters from the same letters"
+    reference = "https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/server/dnslog.go#L238 https://github.com/projectdiscovery/interactsh https://attack.mitre.org/techniques/T1190/"
+
+  events:
+    $e.metadata.event_type = "NETWORK_DNS"
+    any $e.network.dns.questions.name = /(?:^|\.)[0-9a-v]{20}[ybndrfg8ejkmcpqxot1uwisza345h769]{13}\.[^.]+\./ nocase
+
+  outcome:
+    $risk_score = 65
+    $source_ip = array_distinct($e.principal.ip)
+    $host = array_distinct($e.principal.hostname)
+    $queries = array_distinct($e.network.dns.questions.name)
+
+  condition:
+    $e
+}

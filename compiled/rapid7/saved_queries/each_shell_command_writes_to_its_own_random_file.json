@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Each shell command writes to its own random file",
+    "leql": {
+      "statement": "where(os_type IIN [\"linux\"] AND process.name IIN [\"ash\", \"bash\", \"busybox\", \"cmd\", \"dash\", \"fish\", \"ksh\", \"powershell\", \"pwsh\", \"sh\", \"zsh\"] AND process.cmd_line = /.*>\\s*\\S*_[0-9a-f]{8,32}\\.(?:out|txt)\\b.*/i) groupby(hostname) calculate(unique:process.cmd_line) having(unique:process.cmd_line >= 8) sort(desc) limit(100)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

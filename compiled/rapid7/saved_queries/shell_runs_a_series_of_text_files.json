@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Shell runs a series of text files",
+    "leql": {
+      "statement": "where(os_type IIN [\"linux\"] AND process.cmd_line = /^(?:\\S*\\/)?(?:[^\\/\\s]*[^s\\/\\s])?sh\\s+(?:-[a-z]+\\s+)*\\S+\\.(?:txt|out|dat|log)\\s*$/i) groupby(hostname) calculate(unique:process.cmd_line) having(unique:process.cmd_line >= 5) sort(desc) limit(100)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

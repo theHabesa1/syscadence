@@ -1,0 +1,38 @@
+rule syscadence_head_probes_for_login_signup_app_and_docs {
+  meta:
+    author = "Syscadence"
+    rule_id = "0896e042-2c8e-46b3-a468-de861cb7ea98"
+    rule_title = "HEAD probes for login, signup, app and docs"
+    description = "One address sends HEAD requests for /login, /signup, /app and /docs within one minute. ARTEX sends exactly these four for a new task when extra probes are switched on, or when the task text mentions a console or a capture-the-flag game. For other tasks it sends one GET for the start page, so this rule misses most of them. A hit is reconnaissance and not proof of an intrusion."
+    severity = "LOW"
+    status = "experimental"
+    mitre_attack_technique = "T1595"
+    mitre_attack_tactic = "Reconnaissance"
+    false_positives = "An uptime monitor or link checker that is set to these four pages"
+    reference = "https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/server/target_fingerprint.go#L31-L42 https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/server/target_fingerprint.go#L266-L275 https://attack.mitre.org/techniques/T1595/"
+
+  events:
+    $e.metadata.event_type = "NETWORK_HTTP"
+    $e.network.http.method = "HEAD" nocase
+    $e.target.url = /^(?:[a-z][a-z0-9+.-]*:\/\/[^\/?#]*)?(?:\/login|\/signup|\/app|\/docs)(?:[?#].*)?$/ nocase
+    $v_source_ip = $e.principal.ip
+    $v_host_name = $e.target.hostname
+    $v_http_path = re.capture($e.target.url, `^(?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/?#]*)?([^?#]*)`)
+    $v_http_path != ""
+
+  match:
+    $v_source_ip, $v_host_name over 1m
+
+  outcome:
+    $risk_score = max(35)
+    $event_count = count_distinct($e.metadata.id)
+    $distinct_count = count_distinct($v_http_path)
+    $source_ip = array_distinct($e.principal.ip)
+    $host = array_distinct($e.target.hostname)
+    $urls = array_distinct($e.target.url)
+    $user_agents = array_distinct($e.network.http.user_agent)
+    $methods = array_distinct($e.network.http.method)
+
+  condition:
+    $e and $distinct_count >= 4
+}

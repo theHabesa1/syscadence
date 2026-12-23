@@ -1,0 +1,75 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Sends CloudTrail events of this Region to the Region that runs the Syscadence correlator,
+  so that a session over several Regions is judged as one. Deploy it in every other Region.
+
+Parameters:
+  HomeRegion:
+    Type: String
+    Description: Region of the correlator stack, for example us-east-1.
+  ExcludeRoles:
+    Type: String
+    Default: ""
+    Description: >-
+      Optional ARNs of IAM roles, separated by commas without spaces, whose calls are not sent,
+      for example of a busy application.
+      Theft of their credentials goes unnoticed. Use the same value as in the correlator stack.
+
+Conditions:
+  HasExcludedRoles: !Not [!Equals [!Ref ExcludeRoles, ""]]
+  # In the home Region the rule would send events to its own bus, in a loop.
+  Elsewhere: !Not [!Equals [!Ref HomeRegion, !Ref AWS::Region]]
+
+Resources:
+  ApiCalls:
+    Type: AWS::Events::Rule
+    Condition: Elsewhere
+    Properties:
+      Description: Calls for the Syscadence session correlator in another Region
+      # The forwarding rule and the rule at the destination both need this state.
+      State: ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS
+      EventPattern:
+        detail-type: [AWS API Call via CloudTrail]
+        # Calls that an AWS service made on its own (invokedBy) say nothing about a
+        # session. Users have no sessionIssuer, roles do.
+        detail: !If
+          - HasExcludedRoles
+          - $or:
+              - userIdentity:
+                  invokedBy: [{exists: false}]
+                  sessionContext: {sessionIssuer: {arn: [{exists: false}]}}
+              - userIdentity:
+                  invokedBy: [{exists: false}]
+                  sessionContext: {sessionIssuer: {arn: [{anything-but: !Split [",", !Ref ExcludeRoles]}]}}
+          - userIdentity:
+              invokedBy: [{exists: false}]
+      Targets:
+        - Id: home
+          Arn: !Sub "arn:${AWS::Partition}:events:${HomeRegion}:${AWS::AccountId}:event-bus/default"
+          RoleArn: !GetAtt Forward.Arn
+
+  Forward:
+    Type: AWS::IAM::Role
+    Condition: Elsewhere
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: events.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {"aws:SourceAccount": !Ref AWS::AccountId}
+      Policies:
+        - PolicyName: forward
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: events:PutEvents
+                Resource: !Sub "arn:${AWS::Partition}:events:${HomeRegion}:${AWS::AccountId}:event-bus/default"
+
+Outputs:
+  Rule:
+    Condition: Elsewhere
+    Value: !GetAtt ApiCalls.Arn

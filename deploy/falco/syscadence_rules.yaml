@@ -1,0 +1,212 @@
+# Telemetry rules for Syscadence, written for Falco 0.45.2 (engine 0.65.0). An older
+# engine may lack a field used here, such as proc.args[N].
+#
+# These rules are not detections. Each match is one event that Syscadence reads
+# from Falco's JSON output. The names all start with "Syscadence Telemetry" and
+# the priority is INFO, so your alert channel can leave them out.
+#
+# Falco has no session state across rules: it cannot say that thirty shells
+# belong together. So the rules only collect, and the engine correlates.
+#
+# The decoder reads the fields in "output" by their Falco names. If you copy a
+# rule, keep all of them. Text and labels before the fields can be changed.
+#
+# Set "rule_matching: all" in falco.yaml. With the default, "first", an event
+# stops at the first rule that matches, and these rules would hide your other
+# rules, or the other way round. See README.md.
+
+- required_engine_version: 0.65.0
+
+# Files that hold credentials. Keep in step with "secrets" in
+# internal/catalog/catalog.yaml.
+- list: syscadence_secret_files
+  items: [/etc/shadow, /etc/gshadow, /etc/sudoers, /etc/krb5.keytab, /etc/kubernetes/admin.conf, /etc/kubernetes/kubelet.conf, /etc/rancher/k3s/k3s.yaml]
+
+- macro: syscadence_secret_file
+  condition: >
+    (fd.name in (syscadence_secret_files)
+    or fd.name endswith "/.aws/credentials"
+    or fd.name endswith "/.aws/config"
+    or fd.name endswith "/application_default_credentials.json"
+    or fd.name endswith "/.config/gcloud/credentials.db"
+    or fd.name endswith "/.azure/msal_token_cache.json"
+    or fd.name endswith "/.ssh/id_rsa"
+    or fd.name endswith "/.ssh/id_ed25519"
+    or fd.name endswith "/.ssh/id_ecdsa"
+    or fd.name endswith "/.ssh/authorized_keys"
+    or fd.name endswith "/.kube/config"
+    or fd.name startswith "/run/secrets/kubernetes.io/"
+    or fd.name startswith "/var/run/secrets/kubernetes.io/"
+    or fd.name endswith "/.env"
+    or fd.name endswith "/wp-config.php"
+    or fd.name endswith "/.pgpass"
+    or fd.name endswith "/.my.cnf"
+    or fd.name endswith "/config/database.yml"
+    or fd.name endswith "/.git-credentials"
+    or fd.name endswith "/.netrc"
+    or fd.name endswith "/.npmrc"
+    or fd.name endswith "/.pypirc"
+    or fd.name endswith "/.docker/config.json"
+    or fd.name endswith "/.vault-token"
+    or fd.name endswith "/.config/gh/hosts.yml"
+    or fd.name endswith "/.bash_history"
+    or fd.name endswith "/.zsh_history"
+    or (fd.name startswith "/proc/" and fd.name endswith "/environ"))
+
+# Directories where anyone can write. Add your web roots.
+- macro: syscadence_drop_dir
+  condition: >
+    (fd.name startswith "/tmp/" or fd.name startswith "/var/tmp/"
+    or fd.name startswith "/dev/shm/" or fd.name startswith "/var/www/")
+
+# Why: every signal starts from the process tree. The standard streams and the
+# terminal tell a shell run by a program from one used by a person. proc.args[N]
+# keeps the text of "sh -c" in one piece; proc.args alone loses the borders.
+# Cost: one event per started program, the largest records and most of the
+# volume. On a build host this is many thousands per minute.
+- rule: Syscadence Telemetry Exec
+  desc: >
+    Telemetry for Syscadence. Not an alert.
+  condition: >
+    evt.type in (execve, execveat) and evt.rawres >= 0
+  output: >
+    Syscadence telemetry exec | evt_type=%evt.type pid=%proc.pid pid_ts=%proc.pid.ts ppid=%proc.ppid
+    ppid_ts=%proc.ppid.ts name=%proc.name exepath=%proc.exepath cwd=%proc.cwd uid=%user.uid
+    user=%user.name container_id=%container.id vpid=%proc.vpid tty=%proc.tty sid=%proc.sid
+    stdin=%proc.stdin.type stdin_name=%proc.stdin.name stdout=%proc.stdout.type
+    stdout_name=%proc.stdout.name stderr=%proc.stderr.type stderr_name=%proc.stderr.name
+    container_name=%container.name image=%container.image.repository tag=%container.image.tag
+    k8s_ns=%k8s.ns.name k8s_pod=%k8s.pod.name pname=%proc.pname pexepath=%proc.pexepath
+    pcmdline=%proc.pcmdline apid2=%proc.apid[2] aname2=%proc.aname[2] aexepath2=%proc.aexepath[2]
+    apid3=%proc.apid[3] aname3=%proc.aname[3] aexepath3=%proc.aexepath[3] apid4=%proc.apid[4]
+    aname4=%proc.aname[4] aexepath4=%proc.aexepath[4] exe=%proc.exe cmdnargs=%proc.cmdnargs
+    a0=%proc.args[0] a1=%proc.args[1] a2=%proc.args[2] a3=%proc.args[3] a4=%proc.args[4]
+    a5=%proc.args[5] a6=%proc.args[6] a7=%proc.args[7] a8=%proc.args[8] a9=%proc.args[9]
+    a10=%proc.args[10] a11=%proc.args[11] args=%proc.args cmdline=%proc.cmdline
+  priority: INFO
+  tags: [syscadence_telemetry, process]
+
+# Why: exit codes show retries and timeouts, and the end of a command is where the
+# pause before the next one starts.
+# Cost: one short event per process. Threads are left out.
+- rule: Syscadence Telemetry Exit
+  desc: >
+    Telemetry for Syscadence. Not an alert.
+  condition: >
+    evt.type = procexit and thread.ismain = true
+  output: >
+    Syscadence telemetry exit | evt_type=%evt.type ret=%evt.arg.ret sig=%evt.arg.sig pid=%proc.pid
+    pid_ts=%proc.pid.ts ppid=%proc.ppid ppid_ts=%proc.ppid.ts name=%proc.name exepath=%proc.exepath
+    cmdline=%proc.cmdline uid=%user.uid user=%user.name container_id=%container.id vpid=%proc.vpid
+    pname=%proc.pname pexepath=%proc.pexepath pcmdline=%proc.pcmdline
+  priority: INFO
+  tags: [syscadence_telemetry, process]
+
+# Why: traffic to model APIs, many targets, the cloud metadata service.
+# A non-blocking connect returns EINPROGRESS, which is not a failure.
+# Cost: one event per connection. High on proxies. Loopback is kept, because a
+# model server can run on 127.0.0.1.
+- rule: Syscadence Telemetry Connect
+  desc: >
+    Telemetry for Syscadence. Not an alert.
+  condition: >
+    evt.type = connect and (fd.typechar = 4 or fd.typechar = 6)
+    and (evt.rawres >= 0 or evt.res = EINPROGRESS)
+  output: >
+    Syscadence telemetry connect | evt_type=%evt.type dst=%fd.sip dport=%fd.sport proto=%fd.l4proto
+    pid=%proc.pid pid_ts=%proc.pid.ts ppid=%proc.ppid ppid_ts=%proc.ppid.ts name=%proc.name
+    exepath=%proc.exepath cmdline=%proc.cmdline uid=%user.uid user=%user.name
+    container_id=%container.id vpid=%proc.vpid pname=%proc.pname pexepath=%proc.pexepath
+    pcmdline=%proc.pcmdline
+  priority: INFO
+  tags: [syscadence_telemetry, network]
+
+# Why: one session that opens several kinds of credential file.
+# Cost: few events. Falco already follows opens for its own state.
+- rule: Syscadence Telemetry Secret Open
+  desc: >
+    Telemetry for Syscadence. Not an alert.
+  condition: >
+    evt.type in (open, openat, openat2) and fd.typechar = 'f' and fd.num >= 0
+    and syscadence_secret_file
+  output: >
+    Syscadence telemetry secret open | evt_type=%evt.type file=%fd.name flags=%evt.arg.flags
+    pid=%proc.pid pid_ts=%proc.pid.ts ppid=%proc.ppid ppid_ts=%proc.ppid.ts name=%proc.name
+    exepath=%proc.exepath cmdline=%proc.cmdline uid=%user.uid user=%user.name
+    container_id=%container.id vpid=%proc.vpid pname=%proc.pname pexepath=%proc.pexepath
+    pcmdline=%proc.pcmdline
+  priority: INFO
+  tags: [syscadence_telemetry, filesystem]
+
+# Why: one new output file per command, or scripts dropped for a loop to run.
+# Cost: high on build hosts and workstations. Set "enabled: false" there.
+- rule: Syscadence Telemetry Drop Dir Create
+  desc: >
+    Telemetry for Syscadence. Not an alert.
+  condition: >
+    fd.typechar = 'f' and fd.num >= 0 and syscadence_drop_dir
+    and (evt.type = creat
+    or (evt.type in (open, openat, openat2) and evt.arg.flags contains "O_CREAT"))
+  output: >
+    Syscadence telemetry drop dir create | evt_type=%evt.type file=%fd.name flags=%evt.arg.flags
+    pid=%proc.pid pid_ts=%proc.pid.ts ppid=%proc.ppid ppid_ts=%proc.ppid.ts name=%proc.name
+    exepath=%proc.exepath cmdline=%proc.cmdline uid=%user.uid user=%user.name
+    container_id=%container.id vpid=%proc.vpid pname=%proc.pname pexepath=%proc.pexepath
+    pcmdline=%proc.pcmdline
+  priority: INFO
+  tags: [syscadence_telemetry, filesystem]
+
+# Why: a mailbox loop removes each script after it ran.
+# The path argument is called "path" in unlink and "name" in unlinkat.
+# Cost: similar to the rule above.
+- rule: Syscadence Telemetry Drop Dir Unlink
+  desc: >
+    Telemetry for Syscadence. Not an alert.
+  condition: >
+    evt.rawres >= 0
+    and ((evt.type = unlink and (evt.arg.path startswith "/tmp/" or evt.arg.path startswith "/var/tmp/"
+    or evt.arg.path startswith "/dev/shm/" or evt.arg.path startswith "/var/www/"))
+    or (evt.type = unlinkat and (evt.arg.name startswith "/tmp/" or evt.arg.name startswith "/var/tmp/"
+    or evt.arg.name startswith "/dev/shm/" or evt.arg.name startswith "/var/www/")))
+  output: >
+    Syscadence telemetry drop dir unlink | evt_type=%evt.type path=%evt.arg.path upath=%evt.arg.name
+    flags=%evt.arg.flags pid=%proc.pid pid_ts=%proc.pid.ts ppid=%proc.ppid ppid_ts=%proc.ppid.ts
+    name=%proc.name exepath=%proc.exepath cmdline=%proc.cmdline uid=%user.uid user=%user.name
+    container_id=%container.id vpid=%proc.vpid pname=%proc.pname pexepath=%proc.pexepath
+    pcmdline=%proc.pcmdline
+  priority: INFO
+  tags: [syscadence_telemetry, filesystem]
+
+# Why: a setuid copy of a shell.
+# Cost: close to zero. Package managers cause a few during installs.
+- rule: Syscadence Telemetry Setuid Chmod
+  desc: >
+    Telemetry for Syscadence. Not an alert.
+  condition: >
+    evt.type in (chmod, fchmod, fchmodat) and evt.rawres >= 0
+    and evt.arg.mode contains "S_ISUID"
+  output: >
+    Syscadence telemetry setuid chmod | evt_type=%evt.type mode=%evt.arg.mode
+    filename=%evt.arg.filename file=%fd.name pid=%proc.pid pid_ts=%proc.pid.ts ppid=%proc.ppid
+    ppid_ts=%proc.ppid.ts name=%proc.name exepath=%proc.exepath cmdline=%proc.cmdline uid=%user.uid
+    user=%user.name container_id=%container.id vpid=%proc.vpid pname=%proc.pname
+    pexepath=%proc.pexepath pcmdline=%proc.pcmdline
+  priority: INFO
+  tags: [syscadence_telemetry, filesystem]
+
+# Why: an agent that cleans up sends TERM and then KILL.
+# evt.rawarg.pid is the number; evt.arg.pid would print the name of the process.
+# Cost: low.
+- rule: Syscadence Telemetry Kill
+  desc: >
+    Telemetry for Syscadence. Not an alert.
+  condition: >
+    evt.type = kill and evt.rawres >= 0 and evt.arg.sig in (SIGTERM, SIGKILL)
+  output: >
+    Syscadence telemetry kill | evt_type=%evt.type sig=%evt.arg.sig target=%evt.rawarg.pid
+    pid=%proc.pid pid_ts=%proc.pid.ts ppid=%proc.ppid ppid_ts=%proc.ppid.ts name=%proc.name
+    exepath=%proc.exepath cmdline=%proc.cmdline uid=%user.uid user=%user.name
+    container_id=%container.id vpid=%proc.vpid pname=%proc.pname pexepath=%proc.pexepath
+    pcmdline=%proc.pcmdline
+  priority: INFO
+  tags: [syscadence_telemetry, process]

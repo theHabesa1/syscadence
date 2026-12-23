@@ -1,0 +1,34 @@
+# Never put a secret here. A sink names the environment variable that holds its
+# secret, and the DaemonSet takes those from the Secret "syscadence-sinks":
+#
+#   kubectl create secret generic syscadence-sinks -n syscadence \
+#     --from-literal=SYSCADENCE_RAPID7_URL='...'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: syscadence
+  namespace: syscadence
+  labels:
+    app.kubernetes.io/name: syscadence
+data:
+  config.yaml: |
+    # A cluster node is a server: nobody should run a coding assistant on it.
+    # Use "ci" for node pools that run build jobs.
+    host_role: server
+
+    sources:
+      - type: ebpf
+
+    # One JSON line for each verdict on standard output, for the log collector
+    # that the cluster already has.
+    sinks:
+      - type: jsonl
+
+      # Straight to a SIEM. Other types are described in the sink section of
+      # deploy/systemd/config.yaml.
+      # - type: rapid7
+      #   url_env: SYSCADENCE_RAPID7_URL
+      #   spill_file: /var/lib/syscadence/rapid7.spill
+
+    status:
+      interval: 5m

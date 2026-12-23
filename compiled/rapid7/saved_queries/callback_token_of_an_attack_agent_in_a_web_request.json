@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Callback token of an attack agent in a web request",
+    "leql": {
+      "statement": "where((url_path = /.*(?:^|[^a-z0-9])oob_[0-9a-f]{32}(?:$|[^0-9a-f]).*/i OR referer = /.*(?:^|[^a-z0-9])oob_[0-9a-f]{32}(?:$|[^0-9a-f]).*/i OR user_agent = /.*(?:^|[^a-z0-9])oob_[0-9a-f]{32}(?:$|[^0-9a-f]).*/i))",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

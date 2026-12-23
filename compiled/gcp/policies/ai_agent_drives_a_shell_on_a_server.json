@@ -1,0 +1,33 @@
+{
+  "displayName": "Syscadence: AI agent drives a shell on a server",
+  "documentation": {
+    "content": "An AI agent runs commands on a host that is configured as a server. There is no evidence of offensive work. Coding agents are normal on workstations, but an unattended agent on a server should be known to its owner.\n\n**ATT&CK:** T1059. **Rule severity:** medium.\n\n**Known benign causes:** An approved operations agent; A developer who uses a coding agent over SSH; A build host that is configured as a server\n\nhttps://github.com/theHabesa1/syscadence/blob/main/docs/design.md\n\nhttps://attack.mitre.org/techniques/T1059/",
+    "mimeType": "text/markdown"
+  },
+  "userLabels": {
+    "product": "syscadence",
+    "rule_id": "18cfc01b-b3d1-44c6-a44f-6c677077b2c1"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "AI agent drives a shell on a server",
+      "conditionMatchedLog": {
+        "filter": "log_id(\"syscadence-verdicts\")\nAND jsonPayload.class=\"ai-agent-active\"\nAND jsonPayload.host_role=\"server\"",
+        "labelExtractors": {
+          "class": "EXTRACT(jsonPayload.class)",
+          "host": "EXTRACT(jsonPayload.host.name)",
+          "session": "EXTRACT(jsonPayload.session_id)"
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "notificationRateLimit": {
+      "period": "300s"
+    },
+    "autoClose": "604800s"
+  },
+  "severity": "WARNING",
+  "enabled": false
+}

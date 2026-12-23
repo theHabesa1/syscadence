@@ -1,0 +1,50 @@
+// Agent inventory: which devices run a coding agent or talk to a model API.
+//
+// An agent on a developer laptop is normal. An agent on a server, or a model API
+// called by a program that is not a known agent, deserves a question. The result
+// is a list to compare with what you allow, not an alert.
+//
+// The program names and domains are those of internal/catalog/catalog.yaml. A
+// name such as "amp", "goose" or "cursor" can also belong to other software.
+// Many agents are scripts and show up as "node" or "python", so for those the
+// command line is searched for the name. DeviceInfo tells servers from
+// workstations.
+let Agents = dynamic([
+    "claude", "codex", "gemini", "cursor", "cursor-agent", "aider",
+    "opencode", "goose", "copilot", "windsurf", "amp", "crush"
+]);
+let ModelDomains = dynamic([
+    "api.anthropic.com", "api.openai.com", "generativelanguage.googleapis.com", "aiplatform.googleapis.com",
+    "openai.azure.com", "services.ai.azure.com", "openrouter.ai", "api.deepseek.com",
+    "api.mistral.ai", "api.x.ai", "api.groq.com", "api.together.xyz",
+    "api.fireworks.ai", "api.moonshot.ai", "api.moonshot.cn", "api.minimax.io",
+    "api.z.ai", "open.bigmodel.cn", "dashscope.aliyuncs.com", "dashscope-us.aliyuncs.com",
+    "ark.cn-beijing.volces.com", "tokenhub.tencentmaas.com", "api.modelarts-maas.com", "api-ap-southeast-1.modelarts-maas.com",
+    "opencode.ai", "api.cohere.com", "api.perplexity.ai", "router.huggingface.co"
+]);
+let Lookback = 7d;
+let Running = DeviceProcessEvents
+    | where TimeGenerated > ago(Lookback) and ActionType == "ProcessCreated"
+    | extend Program = tolower(replace_regex(FileName, @"(?i)\.exe$", ""))
+    | extend Script = iff(Program matches regex "^(node|bun|deno|python[0-9.]*)$",
+        tolower(extract(@"(?i)[/\\\s@](cursor-agent|opencode|windsurf|copilot|claude|gemini|cursor|codex|aider|goose|crush|amp)(?:[-.@/\\\s]|$)", 1, ProcessCommandLine)), "")
+    | extend Agent = case(Program in (Agents), Program, Script in (Agents), Script, "")
+    | where isnotempty(Agent)
+    | summarize Starts = count(), FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated), Accounts = make_set(AccountName, 5) by DeviceId, DeviceName, Agent, Via = "process";
+let Calling = DeviceNetworkEvents
+    | where TimeGenerated > ago(Lookback) and isnotempty(RemoteUrl)
+    // RemoteUrl holds a host name or a whole URL.
+    | extend HostName = tolower(tostring(split(replace_regex(RemoteUrl, @"^[a-zA-Z]+://", ""), "/")[0]))
+    | extend HostName = tostring(split(HostName, ":")[0])
+    | mv-apply Domain = ModelDomains to typeof(string) on (
+        where HostName == Domain or HostName endswith strcat(".", Domain)
+        | take 1)
+    | summarize Starts = count(), FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated), Accounts = make_set(InitiatingProcessAccountName, 5) by DeviceId, DeviceName, Agent = tolower(InitiatingProcessFileName), Via = strcat("calls ", Domain);
+union Running, Calling
+| join kind=leftouter (
+    DeviceInfo
+    | where TimeGenerated > ago(Lookback)
+    | summarize arg_max(TimeGenerated, OSPlatform, DeviceType) by DeviceId
+    ) on DeviceId
+| project DeviceName, DeviceType, OSPlatform, Agent, Via, Starts, FirstSeen, LastSeen, Accounts
+| sort by DeviceType desc, DeviceName asc, Starts desc

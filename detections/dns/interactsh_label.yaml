@@ -1,0 +1,42 @@
+id: 0f663af9-a61d-48fa-a80e-fefd3a434fe9
+name: Interactsh label below any domain
+status: experimental
+description: >-
+  A host asks for a name with a label of 33 characters that has the structure of an Interactsh
+  callback. Lists of public callback domains miss private servers, which ARTEX uses by design. The
+  rule looks at the structure and works for any domain. A lookup from one of your servers means
+  that a payload probably worked, so find out which request caused it.
+severity: medium
+attack: [T1190]
+tactics: [InitialAccess]
+source: dns
+match:
+  {field: dns.query, op: regex, value: '(?:^|\.)[0-9a-v]{20}[ybndrfg8ejkmcpqxot1uwisza345h769]{13}\.[^.]+\.'}
+false_positives:
+  - 'An authorised web application test'
+  - 'A service that builds host names of 33 characters from the same letters'
+references:
+  - https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/server/dnslog.go#L238
+  - https://github.com/projectdiscovery/interactsh
+  - https://attack.mitre.org/techniques/T1190/
+tests:
+  - name: 'label below an unknown domain'
+    match: true
+    events:
+      - {dns.query: 'c23b2la0kl1krjcrdj10cndmnioyyyyyn.cb.example.com', source.ip: '192.0.2.20'}
+  - name: 'with a prefix'
+    match: true
+    events:
+      - {dns.query: 'host1.c23b2la0kl1krjcrdj10cndmnioyyyyyn.example.com', source.ip: '192.0.2.20'}
+  - name: 'shorter label'
+    match: false
+    events:
+      - {dns.query: '23b2la0kl1krjcrdj10cndmnioyyyyyn.example.com', source.ip: '192.0.2.20'}
+  - name: 'label of 40 hexadecimal digits'
+    match: false
+    events:
+      - {dns.query: '0123456789abcdef0123456789abcdef01234567.example.com', source.ip: '192.0.2.20'}
+  - name: 'ordinary name'
+    match: false
+    events:
+      - {dns.query: 'www.example.com', source.ip: '192.0.2.20'}

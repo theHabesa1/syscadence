@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Watchdog restarts a shell script with setsid",
+    "leql": {
+      "statement": "where(os_type IIN [\"linux\"] AND process.cmd_line = /.*pgrep\\s+-f\\s+\\S.*\\|\\|\\s*(?:nohup\\s+)?setsid\\s+(?:\\S*\\/)?(?:ba|da)?sh\\s+\\S.*/i)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

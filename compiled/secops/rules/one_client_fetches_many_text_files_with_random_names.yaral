@@ -1,0 +1,39 @@
+rule syscadence_one_client_fetches_many_text_files_with_random_names {
+  meta:
+    author = "Syscadence"
+    rule_id = "7f35d0a2-0ca8-4350-acbf-2a0f7ac699e1"
+    rule_title = "One client fetches many text files with random names"
+    description = "One address downloads five different .txt, .out or .log files within an hour whose names end in a random hexadecimal tag, and the server has them all. In the intrusion that DIVD examined, the agent wrote the output of each command to such a file below the web root and then fetched it. Look for the process that writes the files."
+    severity = "HIGH"
+    status = "experimental"
+    mitre_attack_technique = "T1505.003, T1041"
+    mitre_attack_tactic = "Persistence, Exfiltration"
+    false_positives = "A site that offers reports or licence texts with a hash in the file name; A build server that publishes logs"
+    reference = "https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf https://attack.mitre.org/techniques/T1505/003/"
+
+  events:
+    $e.metadata.event_type = "NETWORK_HTTP"
+    $e.network.http.method = "GET" nocase
+    $e.network.http.response_code = 200
+    (re.regex(re.capture($e.target.url, `^(?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/?#]*)?([^?#]*)`), `_[0-9a-f]{8,32}\.(?:txt|out|log)$`) nocase or re.regex(re.capture($e.target.url, `^(?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/?#]*)?([^#]*)`), `_[0-9a-f]{8,32}\.(?:txt|out|log)$`) nocase)
+    $v_source_ip = $e.principal.ip
+    $v_host_name = $e.target.hostname
+    $v_http_path = re.capture($e.target.url, `^(?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/?#]*)?([^?#]*)`)
+    $v_http_path != ""
+
+  match:
+    $v_source_ip, $v_host_name over 1h
+
+  outcome:
+    $risk_score = max(85)
+    $event_count = count_distinct($e.metadata.id)
+    $distinct_count = count_distinct($v_http_path)
+    $source_ip = array_distinct($e.principal.ip)
+    $host = array_distinct($e.target.hostname)
+    $urls = array_distinct($e.target.url)
+    $user_agents = array_distinct($e.network.http.user_agent)
+    $methods = array_distinct($e.network.http.method)
+
+  condition:
+    $e and $distinct_count >= 5
+}

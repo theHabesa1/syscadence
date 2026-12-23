@@ -1,0 +1,16 @@
+# Permission probing: one credential is refused, or answers a dry run, for many
+# different actions in ten minutes.
+# Posture scanners and broken deployments look alike. Check the principal first.
+filter eventType = "AwsApiCall" and not ispresent(userIdentity.invokedBy)
+| filter errorCode like /AccessDenied|UnauthorizedOperation|DryRunOperation|NotAuthorized|AuthorizationError/
+| stats count(*) as refused,
+        countDistinct(eventName) as actions,
+        countDistinct(eventSource) as services,
+        values(errorCode) as codes,
+        min(eventTime) as firstSeen,
+        max(eventTime) as lastSeen,
+        latest(userAgent) as lastUserAgent
+  by userIdentity.arn, userIdentity.accessKeyId, sourceIPAddress, bin(10m)
+| filter refused >= 10 and actions >= 5
+| sort refused desc
+| limit 100

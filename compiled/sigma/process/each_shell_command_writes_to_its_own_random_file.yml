@@ -1,0 +1,59 @@
+title: Each shell command writes to its own random file - Single Event
+id: 57427c0c-4469-5926-b082-4afc1655650a
+name: each_shell_command_writes_to_its_own_random_file_base
+status: experimental
+description: Eight shell commands within an hour send their output to files whose names end in a random hexadecimal tag. In the intrusion that DIVD examined, more than two thousand such files were left behind, one for each command, and the attacker fetched them over HTTP. The endings and the length of the tag come from that single case.
+references:
+    - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+    - https://attack.mitre.org/techniques/T1074/001/
+author: Syscadence contributors
+tags:
+    - attack.collection
+    - attack.t1074.001
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        Image|endswith:
+            - '/ash'
+            - '/bash'
+            - '/busybox'
+            - '/cmd'
+            - '/dash'
+            - '/fish'
+            - '/ksh'
+            - '/powershell'
+            - '/pwsh'
+            - '/sh'
+            - '/zsh'
+        CommandLine|re|i: '>\s*\S*_[0-9a-f]{8,32}\.(?:out|txt)\b'
+    condition: selection
+falsepositives:
+    - Job schedulers and build systems that log each step to a file with a random name
+level: informational
+---
+title: Each shell command writes to its own random file
+id: 2051b976-68cf-43db-af1c-15102ddf99fa
+status: experimental
+description: Eight shell commands within an hour send their output to files whose names end in a random hexadecimal tag. In the intrusion that DIVD examined, more than two thousand such files were left behind, one for each command, and the attacker fetched them over HTTP. The endings and the length of the tag come from that single case.
+references:
+    - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+    - https://attack.mitre.org/techniques/T1074/001/
+author: Syscadence contributors
+tags:
+    - attack.collection
+    - attack.t1074.001
+correlation:
+    type: value_count
+    rules:
+        - each_shell_command_writes_to_its_own_random_file_base
+    group-by:
+        - Computer
+    timespan: 1h
+    condition:
+        gte: 8
+        field: CommandLine
+falsepositives:
+    - Job schedulers and build systems that log each step to a file with a random name
+level: medium

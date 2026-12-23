@@ -1,0 +1,82 @@
+[Unit]
+Description=Syscadence sensor for AI-driven intrusions
+Documentation=https://github.com/theHabesa1/syscadence
+After=network-online.target
+Wants=network-online.target
+# Keep trying. A sensor that gave up looks the same as a quiet host.
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/syscadence run --config /etc/syscadence/config.yaml
+# Secrets for the sinks, one NAME=value per line. systemd reads the file as root,
+# so it can be readable by root only.
+EnvironmentFile=-/etc/syscadence/secrets.env
+Restart=always
+RestartSec=5
+
+# --- identity and capabilities -------------------------------------------
+# The sensor is not root. It gets four capabilities:
+#   CAP_BPF, CAP_PERFMON   load the kernel programs and attach them
+#   CAP_SYS_PTRACE         program path and environment markers of other processes
+#   CAP_DAC_READ_SEARCH    /proc files of other users, the hook numbers in
+#                          /sys/kernel/tracing, and log files of other services
+# With log files as the only source, remove the first three from both lines.
+User=syscadence
+Group=syscadence
+AmbientCapabilities=CAP_BPF CAP_PERFMON CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
+CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+# Linux 5.8 to 5.10 count BPF maps against this limit.
+LimitMEMLOCK=infinity
+
+# --- files ----------------------------------------------------------------
+# /var/lib/syscadence and /var/log/syscadence are the only places it can write.
+StateDirectory=syscadence
+StateDirectoryMode=0750
+LogsDirectory=syscadence
+LogsDirectoryMode=0750
+UMask=0027
+ProtectSystem=strict
+# Change to "read-only" if a source reads a log file below /home.
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+# --- kernel ---------------------------------------------------------------
+# /sys and /proc/sys become read-only. The sensor only reads there.
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service bpf perf_event_open
+SystemCallErrorNumber=EPERM
+
+# Left out on purpose:
+#   ProtectProc, ProcSubset  the sensor has to see every process
+#   PrivateUsers             capabilities would not count on the host any more
+#   PrivatePIDs              process numbers would not match the kernel's
+
+# --- network --------------------------------------------------------------
+# To reach the SIEM, and to look up the addresses of model providers. If all
+# verdicts go to a local file, set this to AF_UNIX and set
+# IPAddressDeny=any.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# --- resources ------------------------------------------------------------
+# Starting values. They have not been measured on a busy host.
+MemoryMax=1G
+TasksMax=128
+# Do not let an intruder silence the sensor by using up all memory.
+OOMScoreAdjust=-500
+
+[Install]
+WantedBy=multi-user.target

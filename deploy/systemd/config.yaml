@@ -1,0 +1,97 @@
+# Syscadence configuration. Install as /etc/syscadence/config.yaml, owned by
+# root:syscadence with mode 0640.
+#
+# An unknown key is an error, so a misspelt setting does not go unnoticed.
+# Lines that start with "# " and a key show other possible values.
+
+# What this machine is for: server, workstation or ci. On a server an AI agent
+# that drives a shell is worth an alert on its own. Leave it out if unsure.
+host_role: server
+
+# --- where events come from ------------------------------------------------
+# Use one process sensor. Two of them would count every command twice.
+sources:
+  # The built-in kernel sensor. Linux 5.8 or later with BTF.
+  - type: ebpf
+
+  # Or a sensor that already runs here. Files are followed across rotation. Only
+  # new lines are read, unless from_start is true. Setup for each one is in
+  # deploy/tetragon, deploy/falco, deploy/auditd and deploy/sysmon.
+  # - {type: tetragon, file: /var/log/tetragon/tetragon.log}
+  # - {type: falco, file: /var/log/falco/syscadence.jsonl}
+  # - {type: auditd, file: /var/log/audit/audit.log}
+  # - {type: sysmon, file: /var/log/sysmon.log}
+
+  # Cloud audit logs, exported to a file by something else.
+  # - {type: cloudtrail, file: /var/log/cloudtrail/events.json}
+  # - {type: gcpaudit, file: /var/log/gcp/audit.json}
+
+# --- where verdicts go -----------------------------------------------------
+# Secrets are never written here. A setting that ends in _env is the name of an
+# environment variable; its value goes into /etc/syscadence/secrets.env.
+sinks:
+  # A local file. Most log agents can pick it up.
+  - type: jsonl
+    file: /var/log/syscadence/verdicts.jsonl
+
+  # Rapid7 InsightIDR, custom logs over a webhook. See deploy/rapid7.
+  # - type: rapid7
+  #   url_env: SYSCADENCE_RAPID7_URL
+  #   min_severity: medium
+  #   spill_file: /var/lib/syscadence/rapid7.spill
+
+  # Microsoft Sentinel, Logs Ingestion API. See deploy/sentinel.
+  # - type: sentinel
+  #   endpoint: https://example.westeurope-1.ingest.monitor.azure.com
+  #   dcr_immutable_id: dcr-00000000000000000000000000000000
+  #   stream: Custom-Syscadence_CL
+  #   tenant_id: 00000000-0000-0000-0000-000000000000
+  #   client_id: 00000000-0000-0000-0000-000000000000
+  #   client_secret_env: SYSCADENCE_SENTINEL_SECRET
+
+  # Google SecOps. See deploy/secops.
+  # - type: secops
+  #   project: example-project
+  #   location: eu
+  #   instance: 00000000-0000-0000-0000-000000000000
+  #   credentials_file: /etc/syscadence/secops.json
+
+  # Google Cloud Logging. See deploy/gcp.
+  # - {type: gcplogging, project: example-project}
+
+  # AWS Security Hub. Credentials come from the environment or the instance role.
+  # - {type: securityhub, region: eu-west-1, account: "111122223333"}
+
+  # OCSF detection findings, one JSON object per line.
+  # - {type: ocsf, file: /var/log/syscadence/findings.ocsf.jsonl}
+
+  # Any HTTPS receiver that takes JSON.
+  # - type: webhook
+  #   url_env: SYSCADENCE_WEBHOOK_URL
+  #   token_env: SYSCADENCE_WEBHOOK_TOKEN
+
+# --- imported indicators ---------------------------------------------------
+# The list in feeds/threatdefence is built in. A hit names a framework and
+# supports other evidence. It never raises an alert alone.
+feeds:
+  threatdefence: true
+
+# --- exceptions ------------------------------------------------------------
+# docs/tuning.md explains when to use these. Every exception needs a reason. For
+# a planned test, limit it to one host and give it an end.
+# engine:
+#   ignore:
+#     - reason: "Penetration test, ticket EXAMPLE-123"
+#       host: test-01
+#       user: pentest
+#       until: 2027-01-31T18:00:00Z
+#
+# cloud:
+#   allow_principals:
+#     - reason: "Cloud posture scanner"
+#       pattern: 'arn:aws:sts::111122223333:assumed-role/posture-scanner/.*'
+#       signals: [cloud.service_breadth, cloud.permission_probe]
+
+# How often the sensor writes its own health to standard error. 0 turns it off.
+status:
+  interval: 5m

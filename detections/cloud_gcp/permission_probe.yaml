@@ -1,0 +1,59 @@
+id: 50928048-e334-4fb9-a47c-bf0f3cc1d2a4
+name: One Google Cloud identity is refused for eight different methods
+status: experimental
+description: >-
+  One identity is denied for eight different methods within ten minutes. A program that lost a
+  permission fails with the same method again and again. Someone who wants to know what an
+  identity can do fails with many.
+severity: medium
+attack: [T1580, T1087.004]
+tactics: [Discovery]
+source: cloud_gcp
+match:
+  {field: cloud.error_code, op: eq, value: PERMISSION_DENIED}
+threshold:
+  group_by: [cloud.principal]
+  distinct: cloud.action
+  count: 8
+  window: 10m
+false_positives:
+  - 'A cloud security scanner with too few permissions'
+  - 'A person with a restricted role who clicks through the console'
+references:
+  - https://docs.cloud.google.com/iam/docs/audit-logging
+  - https://github.com/googleapis/googleapis/blob/master/google/rpc/code.proto
+  - https://attack.mitre.org/techniques/T1580/
+tests:
+  - name: 'eight refused methods'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'iam.googleapis.com', cloud.action: 'google.iam.admin.v1.ListServiceAccounts', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 'iam.googleapis.com', cloud.action: 'google.iam.admin.v1.ListServiceAccountKeys', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'iam.googleapis.com', cloud.action: 'cloudresourcemanager.v3.projects.getIamPolicy', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:01:00Z', cloud.service: 'iam.googleapis.com', cloud.action: 'google.cloud.secretmanager.v1.SecretManagerService.ListSecrets', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:01:20Z', cloud.service: 'iam.googleapis.com', cloud.action: 'storage.buckets.list', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:01:40Z', cloud.service: 'iam.googleapis.com', cloud.action: 'cloudresourcemanager.v3.projects.list', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:02:00Z', cloud.service: 'iam.googleapis.com', cloud.action: 'google.iam.admin.v1.GetIAMPolicy', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:02:20Z', cloud.service: 'iam.googleapis.com', cloud.action: 'storage.buckets.getIamPolicy', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+  - name: 'one refused method, repeated'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'storage.googleapis.com', cloud.action: 'storage.buckets.list', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 'storage.googleapis.com', cloud.action: 'storage.buckets.list', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'storage.googleapis.com', cloud.action: 'storage.buckets.list', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:01:00Z', cloud.service: 'storage.googleapis.com', cloud.action: 'storage.buckets.list', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:01:20Z', cloud.service: 'storage.googleapis.com', cloud.action: 'storage.buckets.list', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:01:40Z', cloud.service: 'storage.googleapis.com', cloud.action: 'storage.buckets.list', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:02:00Z', cloud.service: 'storage.googleapis.com', cloud.action: 'storage.buckets.list', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+      - {time: '2026-12-01T10:02:20Z', cloud.service: 'storage.googleapis.com', cloud.action: 'storage.buckets.list', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+  - name: 'objects that do not exist'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'iam.googleapis.com', cloud.action: 'google.iam.admin.v1.ListServiceAccounts', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'NOT_FOUND'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 'iam.googleapis.com', cloud.action: 'google.iam.admin.v1.ListServiceAccountKeys', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'NOT_FOUND'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'iam.googleapis.com', cloud.action: 'cloudresourcemanager.v3.projects.getIamPolicy', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'NOT_FOUND'}
+      - {time: '2026-12-01T10:01:00Z', cloud.service: 'iam.googleapis.com', cloud.action: 'google.cloud.secretmanager.v1.SecretManagerService.ListSecrets', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'NOT_FOUND'}
+      - {time: '2026-12-01T10:01:20Z', cloud.service: 'iam.googleapis.com', cloud.action: 'storage.buckets.list', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'NOT_FOUND'}
+      - {time: '2026-12-01T10:01:40Z', cloud.service: 'iam.googleapis.com', cloud.action: 'cloudresourcemanager.v3.projects.list', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'NOT_FOUND'}
+      - {time: '2026-12-01T10:02:00Z', cloud.service: 'iam.googleapis.com', cloud.action: 'google.iam.admin.v1.GetIAMPolicy', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'NOT_FOUND'}
+      - {time: '2026-12-01T10:02:20Z', cloud.service: 'iam.googleapis.com', cloud.action: 'storage.buckets.getIamPolicy', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'NOT_FOUND'}

@@ -1,0 +1,38 @@
+rule syscadence_one_google_cloud_identity_is_refused_for_eight_different_methods {
+  meta:
+    author = "Syscadence"
+    rule_id = "50928048-e334-4fb9-a47c-bf0f3cc1d2a4"
+    rule_title = "One Google Cloud identity is refused for eight different methods"
+    description = "One identity is denied for eight different methods within ten minutes. A program that lost a permission fails with the same method again and again. Someone who wants to know what an identity can do fails with many."
+    severity = "MEDIUM"
+    status = "experimental"
+    mitre_attack_technique = "T1580, T1087.004"
+    mitre_attack_tactic = "Discovery"
+    false_positives = "A cloud security scanner with too few permissions; A person with a restricted role who clicks through the console"
+    reference = "https://docs.cloud.google.com/iam/docs/audit-logging https://github.com/googleapis/googleapis/blob/master/google/rpc/code.proto https://attack.mitre.org/techniques/T1580/"
+
+  events:
+    $e.metadata.log_type = "GCP_CLOUDAUDIT"
+    $e.security_result.detection_fields["status_code"] = "7"
+    $v_cloud_principal = $e.principal.user.userid
+    $v_cloud_action = $e.metadata.product_event_type
+    $v_cloud_action != ""
+
+  match:
+    $v_cloud_principal over 10m
+
+  outcome:
+    $risk_score = max(65)
+    $event_count = count_distinct($e.metadata.id)
+    $distinct_count = count_distinct($v_cloud_action)
+    $principal = array_distinct($e.principal.user.userid)
+    $source_ip = array_distinct($e.principal.ip)
+    $key_name = array_distinct($e.principal.user.attribute.labels["service_account_key_name"])
+    $actions = array_distinct($e.metadata.product_event_type)
+    $services = array_distinct($e.target.application)
+    $status_codes = array_distinct($e.security_result.detection_fields["status_code"])
+    $user_agents = array_distinct($e.network.http.user_agent)
+
+  condition:
+    $e and $distinct_count >= 8
+}

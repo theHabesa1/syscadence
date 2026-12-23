@@ -1,0 +1,55 @@
+title: One client fetches many text files with random names - Single Event
+id: ded417e1-a0b1-5adf-977e-a8cd461ae593
+name: one_client_fetches_many_text_files_with_random_names_base
+status: experimental
+description: One address downloads five different .txt, .out or .log files within an hour whose names end in a random hexadecimal tag, and the server has them all. In the intrusion that DIVD examined, the agent wrote the output of each command to such a file below the web root and then fetched it. Look for the process that writes the files.
+references:
+    - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+    - https://attack.mitre.org/techniques/T1505/003/
+author: Syscadence contributors
+tags:
+    - attack.persistence
+    - attack.exfiltration
+    - attack.t1505.003
+    - attack.t1041
+logsource:
+    category: webserver
+detection:
+    selection:
+        cs-method: 'GET'
+        sc-status: 200
+        cs-uri-stem|re|i: '_[0-9a-f]{8,32}\.(?:txt|out|log)$'
+    condition: selection
+falsepositives:
+    - A site that offers reports or licence texts with a hash in the file name
+    - A build server that publishes logs
+level: informational
+---
+title: One client fetches many text files with random names
+id: 7f35d0a2-0ca8-4350-acbf-2a0f7ac699e1
+status: experimental
+description: One address downloads five different .txt, .out or .log files within an hour whose names end in a random hexadecimal tag, and the server has them all. In the intrusion that DIVD examined, the agent wrote the output of each command to such a file below the web root and then fetched it. Look for the process that writes the files.
+references:
+    - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+    - https://attack.mitre.org/techniques/T1505/003/
+author: Syscadence contributors
+tags:
+    - attack.persistence
+    - attack.exfiltration
+    - attack.t1505.003
+    - attack.t1041
+correlation:
+    type: value_count
+    rules:
+        - one_client_fetches_many_text_files_with_random_names_base
+    group-by:
+        - c-ip
+        - cs-host
+    timespan: 1h
+    condition:
+        gte: 5
+        field: cs-uri-stem
+falsepositives:
+    - A site that offers reports or licence texts with a hash in the file name
+    - A build server that publishes logs
+level: high

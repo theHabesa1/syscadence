@@ -78,3 +78,14 @@ func TestBounds(t *testing.T) {
 	n, _ := tr.Ensure(proc(9999, 9999, "self", t0), t0, true)
 	n.Ancestors(func(*Node[int]) bool { return true })
 }
+
+func TestInlineAncestors(t *testing.T) {
+	tr := New[int](100)
+	p := proc(80, 79, "/usr/bin/id", t0)
+	p.Parent = proc(79, 78, "/bin/sh", t0)
+	p.Parent.Parent = proc(78, 1, "/usr/sbin/nginx", t0)
+	n, _ := tr.Ensure(p, t0, true)
+	if n.Parent == nil || n.Parent.Parent == nil || n.Parent.Parent.Name() != "nginx" {
+		t.Fatal("the grandparent the sensor described is lost")
+	}
+}

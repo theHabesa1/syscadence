@@ -1,0 +1,32 @@
+title: AWS audit or threat detection switched off
+id: a312d8c8-67c1-431b-a9ed-9aba3e10a13c
+status: experimental
+description: A call stops or deletes a trail, a GuardDuty detector, a configuration recorder, flow logs or Security Hub. Changes to a trail that keep it running are not included, because routine work causes them. Denied attempts count as well. ATT&CK version 19 lists this as T1685.002. Older versions call it T1562.008.
+references:
+    - https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_StopLogging.html
+    - https://attack.mitre.org/techniques/T1685/002/
+author: Syscadence contributors
+tags:
+    - attack.defense-impairment
+    - attack.t1685.002
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventName:
+            - 'StopLogging'
+            - 'DeleteTrail'
+            - 'DeleteEventDataStore'
+            - 'StopEventDataStoreIngestion'
+            - 'DeleteDetector'
+            - 'StopMonitoringMembers'
+            - 'StopConfigurationRecorder'
+            - 'DeleteConfigurationRecorder'
+            - 'DeleteFlowLogs'
+            - 'DisableSecurityHub'
+    condition: selection
+falsepositives:
+    - Removal of a test account or test environment
+    - Migration to another trail
+level: high

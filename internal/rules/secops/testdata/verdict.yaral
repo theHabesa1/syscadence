@@ -1,0 +1,34 @@
+rule syscadence_agentic_attack {
+  meta:
+    author = "Syscadence"
+    rule_id = "5b0d7a52-3c1e-4c0e-9a57-6f0c5f7f2a11"
+    rule_title = "Agentic attack"
+    description = "A test rule with \"quotes\" and two lines."
+    severity = "HIGH"
+    status = "test"
+    mitre_attack_technique = "T1059.004"
+    mitre_attack_tactic = "Execution"
+    false_positives = "authorised tests"
+    reference = "https://example.com/ref"
+
+  events:
+    $e.metadata.vendor_name = "Syscadence"
+    $e.metadata.product_event_type = "agent_verdict"
+    $e.security_result.detection_fields["class"] = "agentic-attack" nocase
+    $e.security_result.risk_score >= 70
+    not ($e.security_result.detection_fields["host_role"] = "ci" nocase)
+
+  outcome:
+    $risk_score = max($e.security_result.risk_score)
+    $host = array_distinct($e.principal.hostname)
+    $session_id = array_distinct($e.security_result.detection_fields["session_id"])
+    $verdict_id = array_distinct($e.security_result.detection_fields["verdict_id"])
+    $summary = array_distinct($e.security_result.description)
+    $signals = array_distinct($e.security_result.detection_fields["signal"])
+    $framework = array_distinct($e.security_result.detection_fields["framework"])
+    $principal = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+
+  condition:
+    $e
+}

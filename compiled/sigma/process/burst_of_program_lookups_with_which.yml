@@ -1,0 +1,49 @@
+title: Burst of program lookups with which - Single Event
+id: d540e3bc-1ddb-554e-901a-d10e0db7b733
+name: burst_of_program_lookups_with_which_base
+status: experimental
+description: A host asks for twenty different programs with "which" or "command -v" in two minutes, one shell for each question. HexStrike AI does this for 124 tools each time its health check runs. The rule does not name any tool. Lookups that a script makes with a shell builtin start no process and are not seen.
+references:
+    - https://github.com/0x4m4/hexstrike-ai/blob/d689933ff579d839c676c82b231f8e98326c5f04/hexstrike_server.py#L9023-L9103
+    - https://attack.mitre.org/techniques/T1518/
+author: Syscadence contributors
+tags:
+    - attack.discovery
+    - attack.t1518
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        CommandLine|re|i: '(?:^|[\s/])(?:which|command\s+-v)\s+(?:-a\s+)?[a-z0-9][a-z0-9._+-]*\s*$'
+    condition: selection
+falsepositives:
+    - Installers and build scripts that check for many programs
+    - Inventory software
+level: informational
+---
+title: Burst of program lookups with which
+id: 7cc12bd5-9f8c-4d8e-aa5f-e5ad5c2b0018
+status: experimental
+description: A host asks for twenty different programs with "which" or "command -v" in two minutes, one shell for each question. HexStrike AI does this for 124 tools each time its health check runs. The rule does not name any tool. Lookups that a script makes with a shell builtin start no process and are not seen.
+references:
+    - https://github.com/0x4m4/hexstrike-ai/blob/d689933ff579d839c676c82b231f8e98326c5f04/hexstrike_server.py#L9023-L9103
+    - https://attack.mitre.org/techniques/T1518/
+author: Syscadence contributors
+tags:
+    - attack.discovery
+    - attack.t1518
+correlation:
+    type: value_count
+    rules:
+        - burst_of_program_lookups_with_which_base
+    group-by:
+        - Computer
+    timespan: 2m
+    condition:
+        gte: 20
+        field: CommandLine
+falsepositives:
+    - Installers and build scripts that check for many programs
+    - Inventory software
+level: medium

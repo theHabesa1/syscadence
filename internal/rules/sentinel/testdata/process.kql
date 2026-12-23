@@ -1,0 +1,7 @@
+DeviceProcessEvents
+| where ingestion_time() > ago(5m)
+| where ActionType == "ProcessCreated"
+| where FolderPath startswith "/"
+| where InitiatingProcessFileName in~ ("nginx", "nginx.exe", "php-fpm7.4", "php-fpm7.4.exe")
+| where FileName in~ ("sh", "sh.exe", "bash", "bash.exe")
+| where not(ProcessCommandLine contains "/opt/health check/")

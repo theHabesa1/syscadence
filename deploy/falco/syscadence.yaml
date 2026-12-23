@@ -1,0 +1,19 @@
+# Falco settings for the telemetry rules. Copy to /etc/falco/config.d/.
+# Files there are merged into falco.yaml.
+
+# Records as JSON, with the fields the decoder reads.
+json_output: true
+json_include_output_fields_property: true
+# The text form repeats all fields. Leaving it out halves the size.
+json_include_output_property: false
+
+# One event can match several rules. With "first", telemetry and detection rules
+# would hide each other.
+rule_matching: all
+
+# Write to a file that Syscadence follows. Rotate it with logrotate and
+# "copytruncate", or send SIGUSR1 to Falco after the rename.
+file_output:
+  enabled: true
+  keep_alive: true
+  filename: /var/log/falco/syscadence.jsonl

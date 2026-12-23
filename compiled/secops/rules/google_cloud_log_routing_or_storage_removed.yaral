@@ -1,0 +1,30 @@
+rule syscadence_google_cloud_log_routing_or_storage_removed {
+  meta:
+    author = "Syscadence"
+    rule_id = "e4bd3f20-fbef-49cf-a40c-6c1e08a576ef"
+    rule_title = "Google Cloud log routing or storage removed"
+    description = "A call deletes a log sink or a log bucket, or adds an exclusion that drops log entries. After that, a SIEM may no longer receive events. Denied attempts count as well. ATT&CK version 19 lists this as T1685.002. Older versions call it T1562.008."
+    severity = "MEDIUM"
+    status = "experimental"
+    mitre_attack_technique = "T1685.002"
+    mitre_attack_tactic = "DefenseEvasion"
+    false_positives = "An exclusion that saves cost, such as for load balancer logs; Removal of a test project"
+    reference = "https://docs.cloud.google.com/logging/docs/audit-logging https://attack.mitre.org/techniques/T1685/002/"
+
+  events:
+    $e.metadata.log_type = "GCP_CLOUDAUDIT"
+    $e.metadata.product_event_type = /^(?:google\.logging\.v2\.ConfigServiceV2\.DeleteSink|google\.logging\.v2\.ConfigServiceV2\.DeleteBucket|google\.logging\.v2\.ConfigServiceV2\.CreateExclusion)$/ nocase
+
+  outcome:
+    $risk_score = 65
+    $principal = array_distinct($e.principal.user.userid)
+    $source_ip = array_distinct($e.principal.ip)
+    $key_name = array_distinct($e.principal.user.attribute.labels["service_account_key_name"])
+    $actions = array_distinct($e.metadata.product_event_type)
+    $services = array_distinct($e.target.application)
+    $status_codes = array_distinct($e.security_result.detection_fields["status_code"])
+    $user_agents = array_distinct($e.network.http.user_agent)
+
+  condition:
+    $e
+}

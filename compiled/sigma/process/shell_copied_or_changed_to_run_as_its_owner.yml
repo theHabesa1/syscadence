@@ -1,0 +1,27 @@
+title: Shell copied or changed to run as its owner
+id: 0ce79ae2-7bfa-4e0e-abf8-92ff6d667c7b
+status: experimental
+description: 'One command gives a shell the setuid bit: it copies a shell and sets the bit on the copy, installs it with the bit, or sets the bit on the system shell. In the intrusion that DIVD examined, copies of bash with this bit let a service account return to root. The rule sees command lines only. The Syscadence sensor sees the change itself.'
+references:
+    - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+    - https://attack.mitre.org/techniques/T1548/001/
+author: Syscadence contributors
+tags:
+    - attack.privilege-escalation
+    - attack.t1548.001
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        - CommandLine|re|i: '\bchmod\s+(?:-\S+\s+)*(?:[ugoa]*\+[rwx]*s|[0-7]?[4-7][0-7]{3})\s+(?:/usr)?/bin/(?:ba|da|z|k)?sh\b'
+        - CommandLine|re|i: '\binstall\s.*(?:-m\s*|--mode=)[0-7]?[4-7][0-7]{3}\s.*/bin/(?:ba|da|z|k)?sh\s'
+    selection_2:
+        CommandLine|re|i: '\bcp\s+(?:-\S+\s+)*(?:/usr)?/bin/(?:ba|da|z|k)?sh\s+\S'
+    selection_3:
+        CommandLine|re|i: '\bchmod\s+(?:-\S+\s+)*(?:[ugoa]*\+[rwx]*s|[0-7]?[4-7][0-7]{3})\s'
+    condition: selection or (selection_2 and selection_3)
+falsepositives:
+    - Preparation of a security exercise
+    - A recovery image that needs a setuid shell. This is rare
+level: high

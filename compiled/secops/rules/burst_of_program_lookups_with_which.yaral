@@ -1,0 +1,38 @@
+rule syscadence_burst_of_program_lookups_with_which {
+  meta:
+    author = "Syscadence"
+    rule_id = "7cc12bd5-9f8c-4d8e-aa5f-e5ad5c2b0018"
+    rule_title = "Burst of program lookups with which"
+    description = "A host asks for twenty different programs with \"which\" or \"command -v\" in two minutes, one shell for each question. HexStrike AI does this for 124 tools each time its health check runs. The rule does not name any tool. Lookups that a script makes with a shell builtin start no process and are not seen."
+    severity = "MEDIUM"
+    status = "experimental"
+    mitre_attack_technique = "T1518"
+    mitre_attack_tactic = "Discovery"
+    false_positives = "Installers and build scripts that check for many programs; Inventory software"
+    reference = "https://github.com/0x4m4/hexstrike-ai/blob/d689933ff579d839c676c82b231f8e98326c5f04/hexstrike_server.py#L9023-L9103 https://attack.mitre.org/techniques/T1518/"
+
+  events:
+    $e.metadata.event_type = "PROCESS_LAUNCH"
+    $e.principal.platform = "LINUX"
+    $e.target.process.command_line = /(?:^|[\s\/])(?:which|command\s+-v)\s+(?:-a\s+)?[a-z0-9][a-z0-9._+-]*\s*$/ nocase
+    $v_host_name = $e.principal.hostname
+    $v_process_command_line = $e.target.process.command_line
+    $v_process_command_line != ""
+
+  match:
+    $v_host_name over 2m
+
+  outcome:
+    $risk_score = max(65)
+    $event_count = count_distinct($e.metadata.id)
+    $distinct_count = count_distinct($v_process_command_line)
+    $host = array_distinct($e.principal.hostname)
+    $user = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+    $program = array_distinct($e.target.process.file.full_path)
+    $parent_command_line = array_distinct($e.principal.process.command_line)
+    $parent_program = array_distinct($e.principal.process.file.full_path)
+
+  condition:
+    $e and $distinct_count >= 20
+}

@@ -1,0 +1,39 @@
+rule syscadence_each_shell_command_writes_to_its_own_random_file {
+  meta:
+    author = "Syscadence"
+    rule_id = "2051b976-68cf-43db-af1c-15102ddf99fa"
+    rule_title = "Each shell command writes to its own random file"
+    description = "Eight shell commands within an hour send their output to files whose names end in a random hexadecimal tag. In the intrusion that DIVD examined, more than two thousand such files were left behind, one for each command, and the attacker fetched them over HTTP. The endings and the length of the tag come from that single case."
+    severity = "MEDIUM"
+    status = "experimental"
+    mitre_attack_technique = "T1074.001"
+    mitre_attack_tactic = "Collection"
+    false_positives = "Job schedulers and build systems that log each step to a file with a random name"
+    reference = "https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf https://attack.mitre.org/techniques/T1074/001/"
+
+  events:
+    $e.metadata.event_type = "PROCESS_LAUNCH"
+    $e.principal.platform = "LINUX"
+    $e.target.process.file.full_path = /(?:^|[\/\\])(?:ash|bash|busybox|cmd|dash|fish|ksh|powershell|pwsh|sh|zsh)(?:\.exe)?$/ nocase
+    $e.target.process.command_line = />\s*\S*_[0-9a-f]{8,32}\.(?:out|txt)\b/ nocase
+    $v_host_name = $e.principal.hostname
+    $v_process_command_line = $e.target.process.command_line
+    $v_process_command_line != ""
+
+  match:
+    $v_host_name over 1h
+
+  outcome:
+    $risk_score = max(65)
+    $event_count = count_distinct($e.metadata.id)
+    $distinct_count = count_distinct($v_process_command_line)
+    $host = array_distinct($e.principal.hostname)
+    $user = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+    $program = array_distinct($e.target.process.file.full_path)
+    $parent_command_line = array_distinct($e.principal.process.command_line)
+    $parent_program = array_distinct($e.principal.process.file.full_path)
+
+  condition:
+    $e and $distinct_count >= 8
+}

@@ -1,0 +1,38 @@
+rule syscadence_tool_fan_out {
+  meta:
+    author = "Syscadence"
+    rule_id = "5b0d7a52-3c1e-4c0e-9a57-6f0c5f7f2a11"
+    rule_title = "Tool fan-out"
+    description = "A test rule with \"quotes\" and two lines."
+    severity = "HIGH"
+    status = "test"
+    mitre_attack_technique = "T1059.004"
+    mitre_attack_tactic = "Execution"
+    false_positives = "authorised tests"
+    reference = "https://example.com/ref"
+
+  events:
+    $e.metadata.event_type = "PROCESS_LAUNCH"
+    $e.principal.platform = "LINUX"
+    $e.target.process.file.full_path = /(?:^|[\/\\])(?:nmap|ffuf|testssl\.sh)(?:\.exe)?$/ nocase
+    $v_host_name = $e.principal.hostname
+    $v_process_name = re.capture($e.target.process.file.full_path, `([^/\\]+?)(?:\.[eE][xX][eE])?$`)
+    $v_process_name != ""
+
+  match:
+    $v_host_name over 10m
+
+  outcome:
+    $risk_score = max(85)
+    $event_count = count_distinct($e.metadata.id)
+    $distinct_count = count_distinct($v_process_name)
+    $host = array_distinct($e.principal.hostname)
+    $user = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+    $program = array_distinct($e.target.process.file.full_path)
+    $parent_command_line = array_distinct($e.principal.process.command_line)
+    $parent_program = array_distinct($e.principal.process.file.full_path)
+
+  condition:
+    $e and $distinct_count >= 5
+}

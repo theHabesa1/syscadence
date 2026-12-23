@@ -1,0 +1,14 @@
+# Install as /etc/logrotate.d/syscadence
+#
+# The file sink opens the file for each write, so no signal and no restart is
+# needed after a rotation.
+/var/log/syscadence/*.jsonl {
+	su syscadence syscadence
+	daily
+	rotate 14
+	missingok
+	notifempty
+	compress
+	delaycompress
+	create 0640 syscadence syscadence
+}

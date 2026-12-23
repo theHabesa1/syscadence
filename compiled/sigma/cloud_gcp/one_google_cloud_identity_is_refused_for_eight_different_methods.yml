@@ -1,0 +1,53 @@
+title: One Google Cloud identity is refused for eight different methods - Single Event
+id: dce4d7b5-9ff6-5716-ad3e-17fff104275f
+name: one_google_cloud_identity_is_refused_for_eight_different_methods_base
+status: experimental
+description: One identity is denied for eight different methods within ten minutes. A program that lost a permission fails with the same method again and again. Someone who wants to know what an identity can do fails with many.
+references:
+    - https://docs.cloud.google.com/iam/docs/audit-logging
+    - https://github.com/googleapis/googleapis/blob/master/google/rpc/code.proto
+    - https://attack.mitre.org/techniques/T1580/
+author: Syscadence contributors
+tags:
+    - attack.discovery
+    - attack.t1580
+    - attack.t1087.004
+logsource:
+    product: gcp
+    service: gcp.audit
+detection:
+    selection:
+        protoPayload.status.code: 7
+    condition: selection
+falsepositives:
+    - A cloud security scanner with too few permissions
+    - A person with a restricted role who clicks through the console
+level: informational
+---
+title: One Google Cloud identity is refused for eight different methods
+id: 50928048-e334-4fb9-a47c-bf0f3cc1d2a4
+status: experimental
+description: One identity is denied for eight different methods within ten minutes. A program that lost a permission fails with the same method again and again. Someone who wants to know what an identity can do fails with many.
+references:
+    - https://docs.cloud.google.com/iam/docs/audit-logging
+    - https://github.com/googleapis/googleapis/blob/master/google/rpc/code.proto
+    - https://attack.mitre.org/techniques/T1580/
+author: Syscadence contributors
+tags:
+    - attack.discovery
+    - attack.t1580
+    - attack.t1087.004
+correlation:
+    type: value_count
+    rules:
+        - one_google_cloud_identity_is_refused_for_eight_different_methods_base
+    group-by:
+        - protoPayload.authenticationInfo.principalEmail
+    timespan: 10m
+    condition:
+        gte: 8
+        field: protoPayload.methodName
+falsepositives:
+    - A cloud security scanner with too few permissions
+    - A person with a restricted role who clicks through the console
+level: medium

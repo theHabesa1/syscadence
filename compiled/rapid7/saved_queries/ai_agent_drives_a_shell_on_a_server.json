@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: AI agent drives a shell on a server",
+    "leql": {
+      "statement": "where(vendor = \"syscadence\" AND event_kind = \"verdict\" AND class IIN [\"ai-agent-active\"] AND host_role IIN [\"server\"])",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

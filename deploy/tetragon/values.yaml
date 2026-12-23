@@ -1,0 +1,28 @@
+# Helm values for the cilium/tetragon chart, v1.8.0. Merge them into yours.
+tetragon:
+  # User and effective user of each process. A setuid shell shows up as a
+  # difference between the two. Cost: some more bytes per event.
+  enableProcessCred: true
+  # Namespace numbers. The decoder does not read them. They let an analyst tie an
+  # event to a container that is gone. Turn this off to save space.
+  enableProcessNs: true
+  # All ancestors on each event. They recover a process tree whose start was not
+  # logged. "base" is needed by the others. Cost: the largest growth in event
+  # size. "" turns it off; the parent is still on every event.
+  processAncestors:
+    enabled: "base,kprobe,tracepoint"
+  # Process arguments can hold passwords.
+  exportFilePerm: "600"
+  # The chart drops all events of the host (""), of kube-system and of cilium by
+  # default. An intruder on a node is a host process, so only health checks are
+  # dropped here.
+  exportDenyList: |-
+    {"health_check":true}
+  exportAllowList: |-
+    {"event_set":["PROCESS_EXEC", "PROCESS_EXIT", "PROCESS_KPROBE", "PROCESS_TRACEPOINT"]}
+  # Marker variables that name an agent or a CI job. The filter keeps every other
+  # variable out of the export. Never turn the first option on without the
+  # second: environments hold secrets.
+  extraArgs:
+    enable-process-environment-variables: "true"
+    filter-environment-variables: "STRIX_AGENT_ID,ARTEX_EXEC_TASK,ARTEX_SANDBOX,CLAUDECODE,CODEX_SANDBOX_NETWORK_DISABLED,GITHUB_ACTIONS,GITLAB_CI,JENKINS_URL,ANSIBLE_VERSION"

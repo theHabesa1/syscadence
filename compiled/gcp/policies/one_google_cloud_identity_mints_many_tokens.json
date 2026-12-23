@@ -1,0 +1,32 @@
+{
+  "displayName": "Syscadence: One Google Cloud identity mints many tokens",
+  "documentation": {
+    "content": "One identity asks the IAM Credentials service for twenty tokens or signatures from one address within five minutes. This is how a stolen identity tries which other accounts it may use. Workloads that act for other accounts do it all day, so expect to add exceptions. The calls appear only when Data Access logs of the type DATA_READ are switched on for IAM.\n\n**ATT&CK:** T1550.001. **Rule severity:** low.\n\n**Known benign causes:** Workload identity federation and other planned impersonation; Applications that sign storage links\n\n**Limit:** this policy checks separate periods of 15 minutes. Events on both sides of the edge between two periods are not added up.\n\nhttps://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds\n\nhttps://attack.mitre.org/techniques/T1550/001/",
+    "mimeType": "text/markdown"
+  },
+  "userLabels": {
+    "product": "syscadence",
+    "rule_id": "6055a0f6-5cf4-4188-a831-ab6f8e7ef33c"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "One Google Cloud identity mints many tokens",
+      "conditionSql": {
+        "query": "WITH hits AS (\n  SELECT timestamp AS seen_at,\n    IFNULL(proto_payload.audit_log.authentication_info.principal_email, '') AS cloud_principal,\n    IFNULL(proto_payload.audit_log.request_metadata.caller_ip, '') AS cloud_source_ip\n  FROM LOG_VIEW\n  WHERE log_id IN ('cloudaudit.googleapis.com/activity', 'cloudaudit.googleapis.com/data_access')\n    AND LOWER(IFNULL(proto_payload.audit_log.service_name, '')) IN ('iamcredentials.googleapis.com')\n    AND LOWER(IFNULL(proto_payload.audit_log.method_name, '')) IN ('generateaccesstoken', 'generateidtoken', 'signblob', 'signjwt')\n),\nlooked_back AS (\n  SELECT cloud_principal, cloud_source_ip, seen_at,\n    LAG(seen_at, 19) OVER (PARTITION BY cloud_principal, cloud_source_ip ORDER BY seen_at) AS window_start\n  FROM hits\n  WHERE cloud_principal != '' AND cloud_source_ip != ''\n)\nSELECT cloud_principal, cloud_source_ip, MIN(window_start) AS first_seen, MAX(seen_at) AS last_seen\nFROM looked_back\nWHERE TIMESTAMP_DIFF(seen_at, window_start, MICROSECOND) <= 300000000\nGROUP BY cloud_principal, cloud_source_ip",
+        "minutes": {
+          "periodicity": 15
+        },
+        "rowCountTest": {
+          "comparison": "COMPARISON_GT",
+          "threshold": 0
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "604800s"
+  },
+  "severity": "WARNING",
+  "enabled": false
+}

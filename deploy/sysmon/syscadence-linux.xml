@@ -1,0 +1,47 @@
+<!--
+  Settings for Sysmon for Linux 1.6.0.
+
+  Load with:  sudo sysmon -accepteula -i syscadence-linux.xml   (first install)
+              sudo sysmon -c syscadence-linux.xml               (already installed)
+
+  Loading replaces the active settings.
+
+  The notes on cost name what decides the volume. They were not measured.
+-->
+<Sysmon schemaversion="4.82">
+  <EventFiltering>
+
+    <!-- Every program start. An empty "exclude" block records everything.
+         Cost: one event of 1 to 3 KB per start. -->
+    <RuleGroup name="syscadence process" groupRelation="or">
+      <ProcessCreate onmatch="exclude"/>
+    </RuleGroup>
+
+    <!-- Every process end, for the timing between steps.
+         Cost: one small event per process. -->
+    <RuleGroup name="syscadence exit" groupRelation="or">
+      <ProcessTerminate onmatch="exclude"/>
+    </RuleGroup>
+
+    <!-- All connections. Agents use any program, so a list of names would miss
+         some. The decoder drops accepted connections.
+         Cost: one event per connection. High on proxies and web servers. Exclude
+         the busiest service there with a line such as
+         <Image condition="is">/usr/sbin/nginx</Image>. -->
+    <RuleGroup name="syscadence network" groupRelation="or">
+      <NetworkConnect onmatch="exclude"/>
+    </RuleGroup>
+
+    <!-- Files created in directories that every user can write to.
+         Cost: depends on the use of /tmp. High for compilers and test suites. -->
+    <RuleGroup name="syscadence file create" groupRelation="or">
+      <FileCreate onmatch="include">
+        <TargetFilename condition="begin with">/tmp/</TargetFilename>
+        <TargetFilename condition="begin with">/var/tmp/</TargetFilename>
+        <TargetFilename condition="begin with">/dev/shm/</TargetFilename>
+        <TargetFilename condition="begin with">/var/www/</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+
+  </EventFiltering>
+</Sysmon>

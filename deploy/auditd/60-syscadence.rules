@@ -1,0 +1,86 @@
+# Audit rules for Syscadence. Copy to /etc/audit/rules.d/ and load with
+# "augenrules --load".
+#
+# Written for x86-64. On arm64 remove every rule with arch=b32 and the names
+# creat, open, unlink and chmod: those calls do not exist there, and auditctl
+# rejects a rule with an unknown name.
+#
+# Every rule for a system call is checked on each call of that kind. A match
+# writes four to six records, about 1 to 2 KB. The estimates below name what
+# decides the volume. They were not measured.
+
+# The default of 64 waiting records is too few for exec auditing. augenrules
+# keeps only the last -b it reads.
+-b 8192
+
+# --- Process start -----------------------------------------------------------
+# The base of every signal: who started what, how fast, with which arguments.
+# Cost: one event per program start. Build machines and shell-heavy cron jobs
+# produce the most.
+-a always,exit -F arch=b64 -S execve,execveat -F key=syscadence_exec
+-a always,exit -F arch=b32 -S execve,execveat -F key=syscadence_exec
+
+# --- Process exit ------------------------------------------------------------
+# Gives the end time and exit code, which the timing between steps needs.
+# Cost: one event per process, also for processes that never called exec.
+# Without this rule Syscadence still works, with weaker timing.
+-a always,exit -F arch=b64 -S exit_group -F key=syscadence_exit
+
+# --- Outgoing connections ----------------------------------------------------
+# IPv4 and IPv6 only (address families 2 and 10). Unix sockets would be most of
+# the volume. saddr_fam needs Linux 5.3 or later and audit 3.0 or later. There
+# is no success=1: a non-blocking connect returns EINPROGRESS, which counts as
+# a failure.
+# Cost: one event per connect. High on proxies and on hosts with busy resolvers.
+-a always,exit -F arch=b64 -S connect -F saddr_fam=2 -F key=syscadence_net
+-a always,exit -F arch=b64 -S connect -F saddr_fam=10 -F key=syscadence_net
+
+# --- Reads of credential files -----------------------------------------------
+# Audit rules take no wildcards, so home directories must be listed one by one.
+# A rule fails to load when the directory does not exist. Remove the comment
+# sign from the lines that fit your host and add your service accounts.
+# Cost: very low, except /etc/shadow on hosts with many logins.
+-a always,exit -F arch=b64 -F path=/etc/shadow -F perm=r -F key=syscadence_secret
+-a always,exit -F arch=b64 -F path=/etc/gshadow -F perm=r -F key=syscadence_secret
+-a always,exit -F arch=b64 -F path=/etc/sudoers -F perm=r -F key=syscadence_secret
+#-a always,exit -F arch=b64 -F path=/root/.ssh/id_ed25519 -F perm=r -F key=syscadence_secret
+#-a always,exit -F arch=b64 -F path=/root/.ssh/id_rsa -F perm=r -F key=syscadence_secret
+#-a always,exit -F arch=b64 -F path=/root/.aws/credentials -F perm=r -F key=syscadence_secret
+#-a always,exit -F arch=b64 -F path=/root/.kube/config -F perm=r -F key=syscadence_secret
+#-a always,exit -F arch=b64 -F path=/etc/kubernetes/admin.conf -F perm=r -F key=syscadence_secret
+#-a always,exit -F arch=b64 -F path=/var/www/html/.env -F perm=r -F key=syscadence_secret
+#-a always,exit -F arch=b64 -F path=/var/www/html/wp-config.php -F perm=r -F key=syscadence_secret
+
+# --- Files made and removed in shared directories ----------------------------
+# Agents write output to a file, read it and delete it, again and again. 0x40 is
+# O_CREAT, the third argument of openat and the second of open. A program that
+# opens an existing file with O_CREAT is logged as well.
+# Cost: depends on the use of /tmp. High for compilers and test suites. Remove
+# this block first if the log grows too fast.
+-a always,exit -F arch=b64 -S openat -F dir=/tmp -F a2&0x40 -F key=syscadence_drop
+-a always,exit -F arch=b64 -S openat -F dir=/var/tmp -F a2&0x40 -F key=syscadence_drop
+-a always,exit -F arch=b64 -S openat -F dir=/dev/shm -F a2&0x40 -F key=syscadence_drop
+-a always,exit -F arch=b64 -S open -F dir=/tmp -F a1&0x40 -F key=syscadence_drop
+-a always,exit -F arch=b64 -S creat -F dir=/tmp -F key=syscadence_drop
+-a always,exit -F arch=b64 -S unlink,unlinkat -F dir=/tmp -F key=syscadence_drop
+-a always,exit -F arch=b64 -S unlink,unlinkat -F dir=/var/tmp -F key=syscadence_drop
+-a always,exit -F arch=b64 -S unlink,unlinkat -F dir=/dev/shm -F key=syscadence_drop
+
+# --- Setuid files ------------------------------------------------------------
+# 0x800 is the setuid bit. fchmod is left out: its log has no file name. 452 is
+# fchmodat2, written as a number because older audit packages lack the name.
+# Cost: close to none outside package installation.
+-a always,exit -F arch=b64 -S chmod -F a1&0x800 -F key=syscadence_suid
+-a always,exit -F arch=b64 -S fchmodat,452 -F a2&0x800 -F key=syscadence_suid
+
+# --- Kill --------------------------------------------------------------------
+# Agents end a tool that ran too long: SIGTERM, then SIGKILL.
+# Cost: low. Service managers and worker pools produce most of it.
+-a always,exit -F arch=b64 -S kill -F a1=9 -F key=syscadence_kill
+-a always,exit -F arch=b64 -S kill -F a1=15 -F key=syscadence_kill
+
+# --- Landlock ----------------------------------------------------------------
+# 446 is landlock_restrict_self. Some agents put a sandbox around each command.
+# Browsers and some system tools use Landlock as well.
+# Cost: close to none on servers.
+-a always,exit -F arch=b64 -S 446 -F key=syscadence_landlock

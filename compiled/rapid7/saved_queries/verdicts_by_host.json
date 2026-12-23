@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: All verdicts by class and host",
+    "leql": {
+      "statement": "where(vendor = \"syscadence\" AND event_kind = \"verdict\") groupby(class, host.name) calculate(count) sort(desc) limit(100, 100)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

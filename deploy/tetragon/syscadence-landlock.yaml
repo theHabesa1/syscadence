@@ -1,0 +1,31 @@
+# A process puts itself into a Landlock sandbox.
+#
+# Why: agent.sandbox_exec. ARTEX and several coding agents restrict a process
+# and then turn the same PID into a shell, once per command. A normal Landlock
+# user does this once in the life of a program.
+#
+# Hook: landlock_restrict_self(2). The return value is needed because a refused
+# call restricts nothing. landlock_add_rule is not hooked: it runs about thirty
+# times per command and adds only a count.
+#
+# Cost: close to zero. The call is rare.
+#
+# Needs kernel 5.13 or later with Landlock built in. This hook has its own file
+# because a policy with an unknown symbol does not load. Leave the file out on
+# older kernels.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: "syscadence-landlock"
+spec:
+  kprobes:
+  - call: "sys_landlock_restrict_self"
+    syscall: true
+    return: true
+    args:
+    - index: 0
+      type: "int"
+      label: "ruleset"
+    returnArg:
+      index: 0
+      type: "int"

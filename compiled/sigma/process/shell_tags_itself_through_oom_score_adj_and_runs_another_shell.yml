@@ -1,0 +1,23 @@
+title: Shell tags itself through oom_score_adj and runs another shell
+id: d2c100b5-5ac4-40e3-ac05-c103b70b64bf
+status: experimental
+description: A one-shot shell changes its own oom_score_adj and then replaces itself with a second shell. PentAGI tags each command of its agent like this, so that it can find and stop the command later. The rule describes the action and holds when the wrapper text changes. It fires on the machine that runs the agent.
+references:
+    - https://github.com/vxcontrol/pentagi/blob/bfe9bf15a5748c71d265cad6c1ef8eab293ce98b/backend/pkg/docker/flow_commands.go#L9-L24
+    - https://attack.mitre.org/techniques/T1609/
+author: Syscadence contributors
+tags:
+    - attack.execution
+    - attack.t1059.004
+    - attack.t1609
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        CommandLine|contains: '/proc/self/oom_score_adj'
+        CommandLine|re|i: 'exec\s+(?:\S*/)?(?:ba|da|z|k|a)?sh\s+-l?c'
+    condition: selection
+falsepositives:
+    - A container entry point that sets its own memory priority and then starts a shell
+level: medium

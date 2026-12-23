@@ -1,0 +1,56 @@
+id: f17e7654-0897-46b1-a865-919ab364161e
+name: Attack tools run in one-shot shells with shortened output
+status: experimental
+description: >-
+  Three different one-shot shells within fifteen minutes run an attack tool and cut its output
+  with head, tail or grep in the same command. A person reads the whole result or a report file. A
+  language model has a limited input and asks for the first lines. The rule needs both the tool
+  name and the shape.
+severity: medium
+attack: [T1059.004, T1046]
+tactics: [Execution, Discovery]
+source: process
+match:
+  all:
+    - {field: host.os, op: eq, value: linux}
+    - {field: process.name, op: in, catalog: shells}
+    - field: process.command_line
+      op: regex
+      value: '\s-l?c\s.*\b(?:nmap|nuclei|httpx|subfinder|katana|ffuf|dalfox|sqlmap|hydra|ncrack|john|hashcat|nikto|gobuster|feroxbuster|dirb|wfuzz|wpscan|masscan|amass|medusa|dnsrecon|msfconsole|searchsploit|netexec|crackmapexec|rustscan|whatweb|commix)\s.*2>&1\s*\|\s*(?:head|tail|grep)\b'
+threshold:
+  group_by: [host.name]
+  distinct: process.command_line
+  count: 3
+  window: 15m
+false_positives:
+  - 'A penetration tester with home-made helper scripts'
+  - 'A scheduled scan that filters its output'
+references:
+  - https://github.com/silexi/ai-pentest-agent-detection
+  - https://attack.mitre.org/techniques/T1046/
+tests:
+  - name: 'three shaped commands'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c nmap -sV 192.0.2.10 2>&1 | head -50'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c nikto -h 192.0.2.10 2>&1 | tail -30'}
+      - {time: '2026-12-01T10:04:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c ffuf -u http://192.0.2.10/FUZZ -w w.txt 2>&1 | grep 200'}
+  - name: 'the same tools without the shape'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c nmap -sV 192.0.2.10 -oA scan'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c nikto -h 192.0.2.10 -o r.html'}
+      - {time: '2026-12-01T10:04:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c ffuf -u http://192.0.2.10/FUZZ -w w.txt'}
+  - name: 'one shaped command again and again'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c nmap -sV 192.0.2.10 2>&1 | head -50'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c nmap -sV 192.0.2.10 2>&1 | head -50'}
+      - {time: '2026-12-01T10:04:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c nmap -sV 192.0.2.10 2>&1 | head -50'}
+      - {time: '2026-12-01T10:06:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c nmap -sV 192.0.2.10 2>&1 | head -50'}
+  - name: 'the same shape for a build'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c make build 2>&1 | tail -20'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c make test 2>&1 | tail -20'}
+      - {time: '2026-12-01T10:04:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c make lint 2>&1 | tail -20'}

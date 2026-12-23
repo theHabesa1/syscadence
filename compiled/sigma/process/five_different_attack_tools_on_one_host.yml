@@ -1,0 +1,192 @@
+title: Five different attack tools on one host - Single Event
+id: 45482dbe-0a59-5e5d-a156-963477f1f930
+name: five_different_attack_tools_on_one_host_base
+status: experimental
+description: One Linux host starts five different offensive tools within ten minutes. The rule counts per host and not per parent process, because agents start each tool in a fresh shell, and a tool inside a script has yet another parent. It works on names, so a renamed tool is missed.
+references:
+    - https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/agent/tool_availability.go#L20-L28
+    - https://github.com/0x4m4/hexstrike-ai/blob/d689933ff579d839c676c82b231f8e98326c5f04/hexstrike_server.py#L9023-L9103
+    - https://attack.mitre.org/techniques/T1046/
+author: Syscadence contributors
+tags:
+    - attack.discovery
+    - attack.reconnaissance
+    - attack.t1046
+    - attack.t1595
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        Image|endswith:
+            - '/amass'
+            - '/arjun'
+            - '/arp-scan'
+            - '/assetfinder'
+            - '/atexec.py'
+            - '/azurehound'
+            - '/bbot'
+            - '/bloodhound'
+            - '/bloodhound-python'
+            - '/certipy'
+            - '/certipy-ad'
+            - '/cewl'
+            - '/chisel'
+            - '/cloudfox'
+            - '/cme'
+            - '/commix'
+            - '/crackmapexec'
+            - '/crowbar'
+            - '/dalfox'
+            - '/dirb'
+            - '/dirsearch'
+            - '/dnscat2'
+            - '/dnsenum'
+            - '/dnsrecon'
+            - '/dnsx'
+            - '/enum4linux'
+            - '/enum4linux-ng'
+            - '/enumerate-iam'
+            - '/evil-winrm'
+            - '/feroxbuster'
+            - '/ffuf'
+            - '/fping'
+            - '/frpc'
+            - '/gau'
+            - '/getnpusers.py'
+            - '/getuserspns.py'
+            - '/ghauri'
+            - '/gitleaks'
+            - '/gobuster'
+            - '/gospider'
+            - '/gost'
+            - '/hakrawler'
+            - '/hashcat'
+            - '/httpx'
+            - '/hydra'
+            - '/impacket-getnpusers'
+            - '/impacket-getuserspns'
+            - '/impacket-psexec'
+            - '/impacket-secretsdump'
+            - '/impacket-smbexec'
+            - '/impacket-wmiexec'
+            - '/iodine'
+            - '/jaeles'
+            - '/john'
+            - '/joomscan'
+            - '/katana'
+            - '/kerbrute'
+            - '/kube-hunter'
+            - '/lazagne'
+            - '/ldapdomaindump'
+            - '/ligolo'
+            - '/ligolo-ng'
+            - '/linenum.sh'
+            - '/linpeas'
+            - '/linpeas.sh'
+            - '/linux-exploit-suggester.sh'
+            - '/lse.sh'
+            - '/masscan'
+            - '/medusa'
+            - '/mimikatz'
+            - '/msfconsole'
+            - '/msfrpcd'
+            - '/msfvenom'
+            - '/naabu'
+            - '/nbtscan'
+            - '/ncrack'
+            - '/netdiscover'
+            - '/netexec'
+            - '/nikto'
+            - '/nmap'
+            - '/nosqlmap'
+            - '/nuclei'
+            - '/nxc'
+            - '/onesixtyone'
+            - '/openvas'
+            - '/pacu'
+            - '/paramspider'
+            - '/patator'
+            - '/peirates'
+            - '/prowler'
+            - '/proxychains'
+            - '/proxychains4'
+            - '/psexec.py'
+            - '/pspy'
+            - '/pspy64'
+            - '/responder'
+            - '/roadrecon'
+            - '/rubeus'
+            - '/rustscan'
+            - '/scout'
+            - '/scoutsuite'
+            - '/searchsploit'
+            - '/secretsdump'
+            - '/secretsdump.py'
+            - '/sharphound'
+            - '/smbexec.py'
+            - '/smbmap'
+            - '/snmpwalk'
+            - '/socat'
+            - '/sqlmap'
+            - '/ssh-audit'
+            - '/sshpass'
+            - '/sshuttle'
+            - '/sslscan'
+            - '/sslyze'
+            - '/subfinder'
+            - '/testssl'
+            - '/testssl.sh'
+            - '/theharvester'
+            - '/tplmap'
+            - '/trivy'
+            - '/trufflehog'
+            - '/vshell'
+            - '/wafw00f'
+            - '/waybackurls'
+            - '/wfuzz'
+            - '/whatweb'
+            - '/winpeas'
+            - '/winpeas.exe'
+            - '/wisp'
+            - '/wmiexec.py'
+            - '/wpscan'
+            - '/xsstrike'
+            - '/ysoserial'
+            - '/zap'
+            - '/zap.sh'
+            - '/zmap'
+    condition: selection
+falsepositives:
+    - Penetration testers and security training machines
+    - A build host that runs several scanners, such as trivy and gitleaks
+level: informational
+---
+title: Five different attack tools on one host
+id: 37db167b-dfee-47c5-aa05-5e971b2fd9f3
+status: experimental
+description: One Linux host starts five different offensive tools within ten minutes. The rule counts per host and not per parent process, because agents start each tool in a fresh shell, and a tool inside a script has yet another parent. It works on names, so a renamed tool is missed.
+references:
+    - https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/agent/tool_availability.go#L20-L28
+    - https://github.com/0x4m4/hexstrike-ai/blob/d689933ff579d839c676c82b231f8e98326c5f04/hexstrike_server.py#L9023-L9103
+    - https://attack.mitre.org/techniques/T1046/
+author: Syscadence contributors
+tags:
+    - attack.discovery
+    - attack.reconnaissance
+    - attack.t1046
+    - attack.t1595
+correlation:
+    type: value_count
+    rules:
+        - five_different_attack_tools_on_one_host_base
+    group-by:
+        - Computer
+    timespan: 10m
+    condition:
+        gte: 5
+        field: Image
+falsepositives:
+    - Penetration testers and security training machines
+    - A build host that runs several scanners, such as trivy and gitleaks
+level: medium

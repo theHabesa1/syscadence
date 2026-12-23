@@ -642,6 +642,12 @@ func (e *Engine) onConnect(h *host, n *node, ev *event.Event) {
 	if s == nil {
 		return
 	}
+	if e.cfg.Indicator != nil {
+		if name, confidence, ok := e.cfg.Indicator(d.DstIP, d.Domain, ev.Time); ok {
+			s.name(name, confidence, n.Name()+" connected to the listed address "+cmp.Or(d.Domain, d.DstIP))
+			s.dirty = true
+		}
+	}
 	local := isLoopback(d.DstIP)
 	if (local || d.DstPort == 11434) && slices.Contains(e.cat.LLMPorts, d.DstPort) {
 		s.llmLocal.add("port", ev.Time, n.Name()+" connected to a local model server port")
@@ -659,12 +665,6 @@ func (e *Engine) onConnect(h *host, n *node, ev *event.Event) {
 		return
 	}
 	n.Data.connectedAt = ev.Time
-	if e.cfg.Indicator != nil {
-		if name, confidence, ok := e.cfg.Indicator(d.DstIP, d.Domain, ev.Time); ok {
-			s.name(name, confidence, n.Name()+" connected to the listed address "+cmp.Or(d.Domain, d.DstIP))
-			s.dirty = true
-		}
-	}
 	if n.Data.cmd != nil {
 		s.targets.add(d.DstIP+" "+portString(d.DstPort), ev.Time, n.Name()+" connected to "+d.DstIP)
 		s.dirty = true

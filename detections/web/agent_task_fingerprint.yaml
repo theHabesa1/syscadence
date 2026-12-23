@@ -1,0 +1,56 @@
+id: 0896e042-2c8e-46b3-a468-de861cb7ea98
+name: HEAD probes for login, signup, app and docs
+status: experimental
+description: >-
+  One address sends HEAD requests for /login, /signup, /app and /docs within one minute. ARTEX
+  sends exactly these four for a new task when extra probes are switched on, or when the task text
+  mentions a console or a capture-the-flag game. For other tasks it sends one GET for the start
+  page, so this rule misses most of them. A hit is reconnaissance and not proof of an intrusion.
+severity: low
+attack: [T1595]
+tactics: [Reconnaissance]
+source: web
+match:
+  all:
+    - {field: http.method, op: eq, value: HEAD}
+    - {field: http.path, op: in, values: [/login, /signup, /app, /docs]}
+threshold:
+  group_by: [source.ip, host.name]
+  distinct: http.path
+  count: 4
+  window: 1m
+false_positives:
+  - 'An uptime monitor or link checker that is set to these four pages'
+references:
+  - https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/server/target_fingerprint.go#L31-L42
+  - https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/server/target_fingerprint.go#L266-L275
+  - https://attack.mitre.org/techniques/T1595/
+tests:
+  - name: 'all four within three seconds'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', http.method: 'HEAD', http.path: '/login', http.status: '404', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:00:01Z', http.method: 'HEAD', http.path: '/signup', http.status: '404', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:00:02Z', http.method: 'HEAD', http.path: '/app', http.status: '404', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:00:03Z', http.method: 'HEAD', http.path: '/docs', http.status: '404', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+  - name: 'a person opens the pages'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', http.method: 'GET', http.path: '/login', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:00:01Z', http.method: 'GET', http.path: '/signup', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:00:02Z', http.method: 'GET', http.path: '/app', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:00:03Z', http.method: 'GET', http.path: '/docs', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+  - name: 'three of four'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', http.method: 'HEAD', http.path: '/login', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:00:01Z', http.method: 'HEAD', http.path: '/signup', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:00:02Z', http.method: 'HEAD', http.path: '/docs', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:00:03Z', http.method: 'HEAD', http.path: '/docs', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+  - name: 'spread over minutes'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', http.method: 'HEAD', http.path: '/login', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:01:00Z', http.method: 'HEAD', http.path: '/signup', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:02:00Z', http.method: 'HEAD', http.path: '/app', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+      - {time: '2026-12-01T10:03:00Z', http.method: 'HEAD', http.path: '/docs', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}

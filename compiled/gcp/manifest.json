@@ -1,0 +1,84 @@
+{
+  "policies": [
+    {
+      "name": "one_google_cloud_identity_maps_access_and_secrets",
+      "id": "ce6f71ba-0317-48ff-aa22-b6d43df46086",
+      "file": "policies/one_google_cloud_identity_maps_access_and_secrets.json",
+      "source": "cloud_gcp",
+      "type": "sql",
+      "severity": "medium"
+    },
+    {
+      "name": "service_account_creates_a_service_account_key",
+      "id": "1810c5bc-c56f-4636-a0d0-7e4ab9fc6d44",
+      "file": "policies/service_account_creates_a_service_account_key.json",
+      "source": "cloud_gcp",
+      "type": "log",
+      "severity": "medium"
+    },
+    {
+      "name": "google_cloud_log_routing_or_storage_removed",
+      "id": "e4bd3f20-fbef-49cf-a40c-6c1e08a576ef",
+      "file": "policies/google_cloud_log_routing_or_storage_removed.json",
+      "source": "cloud_gcp",
+      "type": "log",
+      "severity": "medium"
+    },
+    {
+      "name": "one_google_cloud_identity_is_refused_for_eight_different_methods",
+      "id": "50928048-e334-4fb9-a47c-bf0f3cc1d2a4",
+      "file": "policies/one_google_cloud_identity_is_refused_for_eight_different_methods.json",
+      "source": "cloud_gcp",
+      "type": "sql",
+      "severity": "medium"
+    },
+    {
+      "name": "one_google_cloud_identity_reads_secrets_in_a_burst",
+      "id": "467d8802-ef5f-4382-a034-3d8fb1de8ab4",
+      "file": "policies/one_google_cloud_identity_reads_secrets_in_a_burst.json",
+      "source": "cloud_gcp",
+      "type": "sql",
+      "severity": "medium"
+    },
+    {
+      "name": "one_google_cloud_identity_mints_many_tokens",
+      "id": "6055a0f6-5cf4-4188-a831-ab6f8e7ef33c",
+      "file": "policies/one_google_cloud_identity_mints_many_tokens.json",
+      "source": "cloud_gcp",
+      "type": "sql",
+      "severity": "low"
+    },
+    {
+      "name": "ai_agent_drives_a_shell_on_a_server",
+      "id": "18cfc01b-b3d1-44c6-a44f-6c677077b2c1",
+      "file": "policies/ai_agent_drives_a_shell_on_a_server.json",
+      "source": "verdict",
+      "type": "log",
+      "severity": "medium"
+    },
+    {
+      "name": "agentic_attack_verdict",
+      "id": "cfbb9857-f619-4b26-a987-5f7009911823",
+      "file": "policies/agentic_attack_verdict.json",
+      "source": "verdict",
+      "type": "log",
+      "severity": "high"
+    },
+    {
+      "name": "agentic_attack_verdict_critical",
+      "id": "72171ad2-cf5a-49ec-aa11-2006e1583891",
+      "file": "policies/agentic_attack_verdict_critical.json",
+      "source": "verdict",
+      "type": "log",
+      "severity": "critical"
+    },
+    {
+      "name": "offensive_activity_verdict_without_agent_evidence",
+      "id": "45d08424-7286-43d8-aad1-c3bee16faaf0",
+      "file": "policies/offensive_activity_verdict_without_agent_evidence.json",
+      "source": "verdict",
+      "type": "log",
+      "severity": "medium"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+title: Shell runs a series of text files - Single Event
+id: 3f733ae1-e96c-5184-a485-60040c7fdf4c
+name: shell_runs_a_series_of_text_files_base
+status: experimental
+description: A shell runs five different files that end in .txt, .out, .dat or .log as scripts within ten minutes. This is how a loop looks from outside that takes commands from a drop directory and runs them, often as root. DIVD found three such loops in one intrusion. The name of the shell may differ, because a copy was used there.
+references:
+    - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+    - https://attack.mitre.org/techniques/T1059/004/
+author: Syscadence contributors
+tags:
+    - attack.execution
+    - attack.t1059.004
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        CommandLine|re|i: '^(?:\S*/)?(?:[^/\s]*[^s/\s])?sh\s+(?:-[a-z]+\s+)*\S+\.(?:txt|out|dat|log)\s*$'
+    condition: selection
+falsepositives:
+    - A job system that stores its scripts with one of these endings
+level: informational
+---
+title: Shell runs a series of text files
+id: c35af27a-4efc-4b5b-a09c-d08fa75f26a9
+status: experimental
+description: A shell runs five different files that end in .txt, .out, .dat or .log as scripts within ten minutes. This is how a loop looks from outside that takes commands from a drop directory and runs them, often as root. DIVD found three such loops in one intrusion. The name of the shell may differ, because a copy was used there.
+references:
+    - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+    - https://attack.mitre.org/techniques/T1059/004/
+author: Syscadence contributors
+tags:
+    - attack.execution
+    - attack.t1059.004
+correlation:
+    type: value_count
+    rules:
+        - shell_runs_a_series_of_text_files_base
+    group-by:
+        - Computer
+    timespan: 10m
+    condition:
+        gte: 5
+        field: CommandLine
+falsepositives:
+    - A job system that stores its scripts with one of these endings
+level: high

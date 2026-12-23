@@ -1,0 +1,54 @@
+title: One Google Cloud identity mints many tokens - Single Event
+id: 2d721d75-5b55-5916-87c0-06f0a8d209d1
+name: one_google_cloud_identity_mints_many_tokens_base
+status: experimental
+description: One identity asks the IAM Credentials service for twenty tokens or signatures from one address within five minutes. This is how a stolen identity tries which other accounts it may use. Workloads that act for other accounts do it all day, so expect to add exceptions. The calls appear only when Data Access logs of the type DATA_READ are switched on for IAM.
+references:
+    - https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds
+    - https://attack.mitre.org/techniques/T1550/001/
+author: Syscadence contributors
+tags:
+    - attack.lateral-movement
+    - attack.t1550.001
+logsource:
+    product: gcp
+    service: gcp.audit
+detection:
+    selection:
+        protoPayload.serviceName: 'iamcredentials.googleapis.com'
+        protoPayload.methodName:
+            - 'GenerateAccessToken'
+            - 'GenerateIdToken'
+            - 'SignBlob'
+            - 'SignJwt'
+    condition: selection
+falsepositives:
+    - Workload identity federation and other planned impersonation
+    - Applications that sign storage links
+level: informational
+---
+title: One Google Cloud identity mints many tokens
+id: 6055a0f6-5cf4-4188-a831-ab6f8e7ef33c
+status: experimental
+description: One identity asks the IAM Credentials service for twenty tokens or signatures from one address within five minutes. This is how a stolen identity tries which other accounts it may use. Workloads that act for other accounts do it all day, so expect to add exceptions. The calls appear only when Data Access logs of the type DATA_READ are switched on for IAM.
+references:
+    - https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds
+    - https://attack.mitre.org/techniques/T1550/001/
+author: Syscadence contributors
+tags:
+    - attack.lateral-movement
+    - attack.t1550.001
+correlation:
+    type: event_count
+    rules:
+        - one_google_cloud_identity_mints_many_tokens_base
+    group-by:
+        - protoPayload.authenticationInfo.principalEmail
+        - protoPayload.requestMetadata.callerIp
+    timespan: 5m
+    condition:
+        gte: 20
+falsepositives:
+    - Workload identity federation and other planned impersonation
+    - Applications that sign storage links
+level: low

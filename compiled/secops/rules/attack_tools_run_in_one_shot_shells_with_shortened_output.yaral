@@ -1,0 +1,39 @@
+rule syscadence_attack_tools_run_in_one_shot_shells_with_shortened_output {
+  meta:
+    author = "Syscadence"
+    rule_id = "f17e7654-0897-46b1-a865-919ab364161e"
+    rule_title = "Attack tools run in one-shot shells with shortened output"
+    description = "Three different one-shot shells within fifteen minutes run an attack tool and cut its output with head, tail or grep in the same command. A person reads the whole result or a report file. A language model has a limited input and asks for the first lines. The rule needs both the tool name and the shape."
+    severity = "MEDIUM"
+    status = "experimental"
+    mitre_attack_technique = "T1059.004, T1046"
+    mitre_attack_tactic = "Execution, Discovery"
+    false_positives = "A penetration tester with home-made helper scripts; A scheduled scan that filters its output"
+    reference = "https://github.com/silexi/ai-pentest-agent-detection https://attack.mitre.org/techniques/T1046/"
+
+  events:
+    $e.metadata.event_type = "PROCESS_LAUNCH"
+    $e.principal.platform = "LINUX"
+    $e.target.process.file.full_path = /(?:^|[\/\\])(?:ash|bash|busybox|cmd|dash|fish|ksh|powershell|pwsh|sh|zsh)(?:\.exe)?$/ nocase
+    $e.target.process.command_line = /\s-l?c\s.*\b(?:nmap|nuclei|httpx|subfinder|katana|ffuf|dalfox|sqlmap|hydra|ncrack|john|hashcat|nikto|gobuster|feroxbuster|dirb|wfuzz|wpscan|masscan|amass|medusa|dnsrecon|msfconsole|searchsploit|netexec|crackmapexec|rustscan|whatweb|commix)\s.*2>&1\s*\|\s*(?:head|tail|grep)\b/ nocase
+    $v_host_name = $e.principal.hostname
+    $v_process_command_line = $e.target.process.command_line
+    $v_process_command_line != ""
+
+  match:
+    $v_host_name over 15m
+
+  outcome:
+    $risk_score = max(65)
+    $event_count = count_distinct($e.metadata.id)
+    $distinct_count = count_distinct($v_process_command_line)
+    $host = array_distinct($e.principal.hostname)
+    $user = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+    $program = array_distinct($e.target.process.file.full_path)
+    $parent_command_line = array_distinct($e.principal.process.command_line)
+    $parent_program = array_distinct($e.principal.process.file.full_path)
+
+  condition:
+    $e and $distinct_count >= 3
+}

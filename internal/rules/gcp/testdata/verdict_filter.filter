@@ -1,0 +1,4 @@
+log_id("syscadence-verdicts")
+AND jsonPayload.class="agentic-attack"
+AND jsonPayload.score>=70
+AND NOT (jsonPayload.host_role="ci")

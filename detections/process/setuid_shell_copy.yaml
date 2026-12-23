@@ -1,0 +1,44 @@
+id: 0ce79ae2-7bfa-4e0e-abf8-92ff6d667c7b
+name: Shell copied or changed to run as its owner
+status: experimental
+description: >-
+  One command gives a shell the setuid bit: it copies a shell and sets the bit on the copy,
+  installs it with the bit, or sets the bit on the system shell. In the intrusion that DIVD
+  examined, copies of bash with this bit let a service account return to root. The rule sees
+  command lines only. The Syscadence sensor sees the change itself.
+severity: high
+attack: [T1548.001]
+tactics: [PrivilegeEscalation]
+source: process
+match:
+  all:
+    - {field: host.os, op: eq, value: linux}
+    - any:
+        - all:
+            - {field: process.command_line, op: regex, value: '\bcp\s+(?:-\S+\s+)*(?:/usr)?/bin/(?:ba|da|z|k)?sh\s+\S'}
+            - {field: process.command_line, op: regex, value: '\bchmod\s+(?:-\S+\s+)*(?:[ugoa]*\+[rwx]*s|[0-7]?[4-7][0-7]{3})\s'}
+        - {field: process.command_line, op: regex, value: '\bchmod\s+(?:-\S+\s+)*(?:[ugoa]*\+[rwx]*s|[0-7]?[4-7][0-7]{3})\s+(?:/usr)?/bin/(?:ba|da|z|k)?sh\b'}
+        - {field: process.command_line, op: regex, value: '\binstall\s.*(?:-m\s*|--mode=)[0-7]?[4-7][0-7]{3}\s.*/bin/(?:ba|da|z|k)?sh\s'}
+false_positives:
+  - 'Preparation of a security exercise'
+  - 'A recovery image that needs a setuid shell. This is rare'
+references:
+  - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+  - https://attack.mitre.org/techniques/T1548/001/
+tests:
+  - name: 'copy with the bit'
+    match: true
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c cp /bin/bash /var/tmp/example && chmod 4755 /var/tmp/example'}
+  - name: 'installed with the bit'
+    match: true
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'install', process.command_line: 'install -o root -m 4755 /bin/bash /var/tmp/example'}
+  - name: 'copy without the bit'
+    match: false
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c cp /bin/bash /srv/chroot/bin/bash && chmod 0755 /srv/chroot/bin/bash'}
+  - name: 'bit on another program'
+    match: false
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'chmod', process.command_line: 'chmod 4755 /usr/bin/sudo'}

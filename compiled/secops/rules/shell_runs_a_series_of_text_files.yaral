@@ -1,0 +1,38 @@
+rule syscadence_shell_runs_a_series_of_text_files {
+  meta:
+    author = "Syscadence"
+    rule_id = "c35af27a-4efc-4b5b-a09c-d08fa75f26a9"
+    rule_title = "Shell runs a series of text files"
+    description = "A shell runs five different files that end in .txt, .out, .dat or .log as scripts within ten minutes. This is how a loop looks from outside that takes commands from a drop directory and runs them, often as root. DIVD found three such loops in one intrusion. The name of the shell may differ, because a copy was used there."
+    severity = "HIGH"
+    status = "experimental"
+    mitre_attack_technique = "T1059.004"
+    mitre_attack_tactic = "Execution"
+    false_positives = "A job system that stores its scripts with one of these endings"
+    reference = "https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf https://attack.mitre.org/techniques/T1059/004/"
+
+  events:
+    $e.metadata.event_type = "PROCESS_LAUNCH"
+    $e.principal.platform = "LINUX"
+    $e.target.process.command_line = /^(?:\S*\/)?(?:[^\/\s]*[^s\/\s])?sh\s+(?:-[a-z]+\s+)*\S+\.(?:txt|out|dat|log)\s*$/ nocase
+    $v_host_name = $e.principal.hostname
+    $v_process_command_line = $e.target.process.command_line
+    $v_process_command_line != ""
+
+  match:
+    $v_host_name over 10m
+
+  outcome:
+    $risk_score = max(85)
+    $event_count = count_distinct($e.metadata.id)
+    $distinct_count = count_distinct($v_process_command_line)
+    $host = array_distinct($e.principal.hostname)
+    $user = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+    $program = array_distinct($e.target.process.file.full_path)
+    $parent_command_line = array_distinct($e.principal.process.command_line)
+    $parent_program = array_distinct($e.principal.process.file.full_path)
+
+  condition:
+    $e and $distinct_count >= 5
+}

@@ -1,0 +1,51 @@
+name: New framework
+description: An attack agent that is not covered yet, or a change in one that is
+title: "Framework: "
+labels: [new-framework]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Name
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Source or report
+      description: A public link. For source code, a link to a commit, not to a branch.
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence of the source
+      description: We cite facts from any source, but copy no code from AGPL projects or from projects without a licence.
+      placeholder: AGPL-3.0
+  - type: textarea
+    id: execution
+    attributes:
+      label: How does it run commands?
+      description: >
+        The shell and its arguments, wrappers, containers, terminal or not, time limits, how it stops processes, how it handles long output. With file and line where you can.
+    validations:
+      required: true
+  - type: textarea
+    id: robust
+    attributes:
+      label: What would stay the same if somebody renamed everything?
+      description: Names and strings are easy to change. Behaviour that follows from the design is worth more.
+    validations:
+      required: true
+  - type: textarea
+    id: visible
+    attributes:
+      label: Who can see it?
+      description: Only the machine that runs the agent, or also the machine under attack?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: This issue has no exploit code, no attack payload and no advice on avoiding detection.
+          required: true

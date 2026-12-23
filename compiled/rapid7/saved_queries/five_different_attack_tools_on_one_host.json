@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Five different attack tools on one host",
+    "leql": {
+      "statement": "where(os_type IIN [\"linux\"] AND process.name IIN [\"amass\", \"arjun\", \"arp-scan\", \"assetfinder\", \"atexec.py\", \"azurehound\", \"bbot\", \"bloodhound\", \"bloodhound-python\", \"certipy\", \"certipy-ad\", \"cewl\", \"chisel\", \"cloudfox\", \"cme\", \"commix\", \"crackmapexec\", \"crowbar\", \"dalfox\", \"dirb\", \"dirsearch\", \"dnscat2\", \"dnsenum\", \"dnsrecon\", \"dnsx\", \"enum4linux\", \"enum4linux-ng\", \"enumerate-iam\", \"evil-winrm\", \"feroxbuster\", \"ffuf\", \"fping\", \"frpc\", \"gau\", \"getnpusers.py\", \"getuserspns.py\", \"ghauri\", \"gitleaks\", \"gobuster\", \"gospider\", \"gost\", \"hakrawler\", \"hashcat\", \"httpx\", \"hydra\", \"impacket-getnpusers\", \"impacket-getuserspns\", \"impacket-psexec\", \"impacket-secretsdump\", \"impacket-smbexec\", \"impacket-wmiexec\", \"iodine\", \"jaeles\", \"john\", \"joomscan\", \"katana\", \"kerbrute\", \"kube-hunter\", \"lazagne\", \"ldapdomaindump\", \"ligolo\", \"ligolo-ng\", \"linenum.sh\", \"linpeas\", \"linpeas.sh\", \"linux-exploit-suggester.sh\", \"lse.sh\", \"masscan\", \"medusa\", \"mimikatz\", \"msfconsole\", \"msfrpcd\", \"msfvenom\", \"naabu\", \"nbtscan\", \"ncrack\", \"netdiscover\", \"netexec\", \"nikto\", \"nmap\", \"nosqlmap\", \"nuclei\", \"nxc\", \"onesixtyone\", \"openvas\", \"pacu\", \"paramspider\", \"patator\", \"peirates\", \"prowler\", \"proxychains\", \"proxychains4\", \"psexec.py\", \"pspy\", \"pspy64\", \"responder\", \"roadrecon\", \"rubeus\", \"rustscan\", \"scout\", \"scoutsuite\", \"searchsploit\", \"secretsdump\", \"secretsdump.py\", \"sharphound\", \"smbexec.py\", \"smbmap\", \"snmpwalk\", \"socat\", \"sqlmap\", \"ssh-audit\", \"sshpass\", \"sshuttle\", \"sslscan\", \"sslyze\", \"subfinder\", \"testssl\", \"testssl.sh\", \"theharvester\", \"tplmap\", \"trivy\", \"trufflehog\", \"vshell\", \"wafw00f\", \"waybackurls\", \"wfuzz\", \"whatweb\", \"winpeas\", \"winpeas.exe\", \"wisp\", \"wmiexec.py\", \"wpscan\", \"xsstrike\", \"ysoserial\", \"zap\", \"zap.sh\", \"zmap\"]) groupby(hostname) calculate(unique:process.name) having(unique:process.name >= 5) sort(desc) limit(100)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

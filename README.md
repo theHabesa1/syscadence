@@ -2,7 +2,7 @@
 
 Syscadence detects intrusions that are run by an autonomous AI agent, such as [ARTEX](https://github.com/BaaRai/ARTEX), PentAGI, HexStrike or Strix. It follows every process to the session it was born in, measures how that session behaves, and gives your SIEM one explained finding per session.
 
-> **Status: early development.** The detection engine works and is tested against simulated sessions. The parts that connect it to a kernel, a log source or a SIEM are being added now. See [what works today](#what-works-today). Do not rely on it for protection yet.
+> **Status: early development.** All parts are written and pass their own tests, but nothing has run on a live SIEM tenant or on production traffic. On recordings of real agents it still misses most short sessions. See [how well it works](#how-well-it-works) before you rely on it.
 
 ## The idea
 
@@ -23,32 +23,60 @@ Three choices follow from that:
 
 [docs/design.md](docs/design.md) lists every signal, its weight, and what an attacker's host and a victim can each see.
 
-## What works today
+## How well it works
 
-| Part | State |
-|---|---|
-| Process lineage, sessions, 25 host signals, two-axis scoring | Works, tested on simulated sessions |
-| Credential redaction in all evidence | Works, tested; a safety net, not a guarantee |
-| CloudTrail and Google Cloud audit log decoders | Work, tested on synthetic records |
-| Rule format, loader and rule self-tests | Work |
-| Linux eBPF sensor; Tetragon, Falco, auditd and Sysmon decoders | In progress |
-| Cloud session engine (AWS, Google Cloud) | In progress |
-| Rules and delivery for Rapid7 InsightIDR, Microsoft Sentinel, Google SecOps, AWS Security Hub, Sigma | In progress |
-| Command-line program, packages, evaluation report | In progress |
+`syscadence eval` measures the engine. The full report, with every wrong result, is in [docs/evaluation.md](docs/evaluation.md).
 
-What has **not** been done: no test on a live SIEM tenant, no calibration on real production traffic, and no measured detection rate yet. Weights and thresholds are starting values.
+| Test cases | Attack agents that raised an alert | Benign sessions that raised an alert | Anything else called an AI attack |
+|---|---|---|---|
+| Synthetic sessions, written from published reports | 24 of 24 | 2 of 30 | 0 of 36 |
+| Recorded sessions of real agents, by silexi | **7 of 27** | 0 of 8 | 0 of 8 |
 
-## Try the engine
+The recorded result is the one to take seriously. In most of the missed sessions a coding assistant ran one or two scanners against a local web app for about 20 seconds. The engine listed them as an active AI agent, but wants more evidence before it calls something an attack. Longer sessions give it that evidence; short ones do not. The synthetic sessions come from our own reading of reports, so they show that the logic works and not how it performs in the field.
+
+## Install and run
 
 You need Go 1.25 or newer.
 
 ```sh
 git clone https://github.com/theHabesa1/syscadence
 cd syscadence
-go test ./...
+go build -o syscadence ./cmd/syscadence
+./syscadence replay --file testdata/traces/victim-web-shell.jsonl
 ```
 
-`internal/engine/engine_test.go` is the best introduction. It plays whole sessions through the engine: sandboxed agents, a web shell, a reverse shell and a coding assistant used for an attack, and next to them the sessions that must stay quiet, such as builds, Ansible, monitoring and ordinary work with a coding assistant.
+The last command replays a simulated intrusion and prints the finding. To use it on your own logs:
+
+```sh
+./syscadence run --input falco --file /var/log/falco.json      # or tetragon, auditd, sysmon, cloudtrail, gcpaudit
+./syscadence run --config syscadence.yaml                       # follow logs and deliver to a SIEM
+```
+
+## Connect it
+
+| Where events come from | Guide |
+|---|---|
+| Linux kernel, through our own eBPF sensor | [bpf/](bpf), [deploy/systemd](deploy/systemd), [deploy/kubernetes](deploy/kubernetes) |
+| Tetragon, Falco, auditd, Sysmon | [deploy/tetragon](deploy/tetragon), [deploy/falco](deploy/falco), [deploy/auditd](deploy/auditd), [deploy/sysmon](deploy/sysmon) |
+| AWS CloudTrail | [deploy/aws](deploy/aws) |
+| Google Cloud audit logs | [deploy/gcp](deploy/gcp) |
+
+| Where findings go | Ready-made rules | Guide |
+|---|---|---|
+| Rapid7 InsightIDR | [compiled/rapid7](compiled/rapid7) | [deploy/rapid7](deploy/rapid7) |
+| Microsoft Sentinel | [compiled/sentinel](compiled/sentinel) | [deploy/sentinel](deploy/sentinel) |
+| Google SecOps | [compiled/secops](compiled/secops) | [deploy/secops](deploy/secops) |
+| Google Cloud Logging | [compiled/gcp](compiled/gcp) | [deploy/gcp](deploy/gcp) |
+| AWS Security Hub | | [deploy/aws](deploy/aws) |
+| Any SIEM that reads Sigma, OCSF or JSON lines | [compiled/sigma](compiled/sigma) | |
+
+The 34 rules in [detections/](detections) are the source. `syscadence compile` turns them into the files above, and also works for customers who only have logs and not our sensor. [docs/coverage.md](docs/coverage.md) shows which rule exists for which target.
+
+## What has not been verified
+
+- No SIEM tenant or cloud account was used. Queries follow the vendors' documentation and were not run by the vendors' tools.
+- The eBPF sensor cannot be compiled on the machine it was written on. The [kernel workflow](.github/workflows/kernel.yml) compiles and tests it on Linux. Compiled objects are not in the repository yet, so the `ebpf` source does not start from a plain build.
+- Weights and thresholds are starting values. [docs/limitations.md](docs/limitations.md) lists the blind spots.
 
 ## Contributing
 

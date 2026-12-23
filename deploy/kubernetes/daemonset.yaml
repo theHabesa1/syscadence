@@ -1,0 +1,117 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: syscadence
+  namespace: syscadence
+  labels:
+    app.kubernetes.io/name: syscadence
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: syscadence
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # One node at a time, so that a broken version does not blind the cluster.
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: syscadence
+    spec:
+      serviceAccountName: syscadence
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+
+      # The kernel reports process numbers of the host, and the sensor reads
+      # /proc for them. Without this it refuses to look up any details.
+      hostPID: true
+
+      # Only for the name of the node: a pod with its own network has its own host
+      # name, and every verdict would carry the pod's name. The sensor opens no
+      # port. Network policies do not apply to such pods, so limit where nodes may
+      # connect to by other means.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+
+      nodeSelector:
+        kubernetes.io/os: linux
+      # An intruder does not avoid control-plane or tainted nodes.
+      tolerations:
+        - operator: Exists
+
+      # Set this if the sensor must stay when a node runs out of room. Some
+      # clusters allow it only in kube-system.
+      # priorityClassName: system-node-critical
+
+      terminationGracePeriodSeconds: 30
+
+      containers:
+        - name: syscadence
+          # Use a release and pin it by digest. There is no release yet: build the
+          # image from deploy/docker/Dockerfile and put its address here.
+          image: ghcr.io/thehabesa1/syscadence:0.1.0
+          imagePullPolicy: IfNotPresent
+          args: ["run", "--config", "/etc/syscadence/config.yaml"]
+
+          securityContext:
+            # Kubernetes gives added capabilities to root only. With everything
+            # else dropped this is not the usual root.
+            runAsUser: 0
+            runAsGroup: 0
+            runAsNonRoot: false
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              add:
+                - BPF              # load the programs (Linux 5.8)
+                - PERFMON          # attach them to tracepoints (Linux 5.8)
+                - SYS_PTRACE       # program path and environment markers of other processes
+                - DAC_READ_SEARCH  # files in /proc that belong to other users
+                # - SYS_RESOURCE   # Linux 5.8 to 5.10 only: locked-memory limit
+            # The default profile of containerd 1.7 and later allows bpf and
+            # perf_event_open to a container with the two capabilities above. On
+            # an older runtime loading fails; use Unconfined there.
+            seccompProfile:
+              type: RuntimeDefault
+            # The default AppArmor profile stops a container from inspecting
+            # processes outside of it. Needs Kubernetes 1.30 or later; before that,
+            # use the annotation container.apparmor.security.beta.kubernetes.io.
+            appArmorProfile:
+              type: Unconfined
+            # On nodes with SELinux in enforcing mode the default container type
+            # may not load BPF programs. This type has no such limit.
+            # seLinuxOptions: {type: spc_t}
+
+          envFrom:
+            - secretRef:
+                name: syscadence-sinks
+                optional: true
+
+          # Starting values. They have not been measured on a busy node.
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 768Mi}
+
+          volumeMounts:
+            - {name: config, mountPath: /etc/syscadence, readOnly: true}
+            - {name: tracing, mountPath: /sys/kernel/tracing, readOnly: true}
+            - {name: machine-id, mountPath: /etc/machine-id, readOnly: true}
+            - {name: state, mountPath: /var/lib/syscadence}
+
+      volumes:
+        - name: config
+          configMap:
+            name: syscadence
+        # Numbers of the system-call hooks. Without it there are no file events.
+        - name: tracing
+          hostPath: {path: /sys/kernel/tracing, type: Directory}
+        # A stable ID for the node. Remove this mount on nodes without the file.
+        - name: machine-id
+          hostPath: {path: /etc/machine-id, type: File}
+        # Verdicts that wait for a SIEM that is down. They survive a restart of the
+        # container but not the removal of the pod.
+        - name: state
+          emptyDir: {sizeLimit: 512Mi}
