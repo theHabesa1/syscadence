@@ -191,7 +191,12 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/crd.yaml" "$CRD"
           echo "$CRD_SHA256  $RUNNER_TEMP/crd.yaml" | sha256sum --check
           kubectl create -f "$RUNNER_TEMP/crd.yaml"
-          kubectl wait --for=condition=Established crd/tracingpolicies.cilium.io --timeout=60s
+          # A new definition has no status at first, and kubectl wait fails on that.
+          for _ in $(seq 1 20); do
+            kubectl wait --for=condition=Established crd/tracingpolicies.cilium.io --timeout=60s && exit 0
+            sleep 1
+          done
+          exit 1
       # This checks the form of the policies. It does not load them into a kernel.
       - name: Check the policies against it
         run: |
@@ -305,7 +310,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
-      - run: git ls-files -z '*.sh' | xargs -0 --no-run-if-empty shellcheck
+      - run: git ls-files -z '*.sh' | xargs -0 --no-run-if-empty shellcheck -x -P SCRIPTDIR
       - name: PowerShell files parse
         shell: pwsh
         run: |

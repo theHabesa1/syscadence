@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.o binary
 compiled/** linguist-generated=true
+# Kept byte for byte, so that its SHA-256 in SOURCE.md can be checked upstream.
+feeds/threatdefence/indicators.csv -text

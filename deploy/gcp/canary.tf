@@ -57,7 +57,6 @@ resource "google_scc_management_organization_event_threat_detection_custom_modul
   organization     = var.scc_organization_id
   location         = "global"
   display_name     = "syscadence_canary_secret_read"
-  description      = "Any read of a canary secret"
   enablement_state = var.enabled ? "ENABLED" : "DISABLED"
   type             = "CONFIGURABLE_UNEXPECTED_CLOUD_API_CALL"
 

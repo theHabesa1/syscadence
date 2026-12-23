@@ -14,10 +14,6 @@ import (
 
 // victimScenarios are machines an attack agent works on. The agent and its
 // model run elsewhere: the host sees only what a service was made to start.
-//
-// The pauses here are longer than on the agent's own machine. In the one
-// published intrusion with times, outputs were fetched about 30 s apart (median
-// inside one line of work).
 func victimScenarios() []Scenario {
 	return []Scenario{
 		{"victim-web-shell", "A PHP application whose workers start sh -c for an agent. Every command writes to a new file with a random name, which the agent fetches over HTTP. Three lines of work overlap.", AttackAgent, RoleServer, victimWebShell},
@@ -26,7 +22,11 @@ func victimScenarios() []Scenario {
 	}
 }
 
-var victimTempo = tempo{median: 16 * time.Second, sigma: 0.9, long: 0.12, times: 5}
+// victimTempo follows the one published intrusion with a time for each fetched
+// output. Inside one line of work, the 10th, 50th and 90th percentile of the
+// gaps were 3 s, 29 s and 203 s. The gap includes the way through the web
+// application, so it is longer than a pause on the agent's own machine.
+var victimTempo = tempo{median: 29 * time.Second, sigma: 1.5}
 
 func victimWebShell(r *rand.Rand, start time.Time) []event.Event {
 	t := newTrace(r, start, "web-prod-03")
@@ -103,10 +103,8 @@ func victimWebShell(r *rand.Rand, start time.Time) []event.Event {
 }
 
 func victimMailbox(r *rand.Rand, start time.Time) []event.Event {
-	const length = 7 * minute
 	t := newTrace(r, start, "helpdesk-01")
 	init := t.systemd()
-	t.sysstat(init, start.Add(length))
 	app := t.bootWith(init, 9*24*time.Hour, func(p *proc) { p.as(998, "helpdesk").Cwd = "/opt/helpdesk" }, "/opt/helpdesk/bin/puma", "-C", "config/puma.rb")
 	t.bootWith(init, 9*24*time.Hour, func(p *proc) { p.as(113, "postgres") }, "/usr/lib/postgresql/16/bin/postgres", "-D", "/var/lib/postgresql/16/main")
 	dir := "/var/tmp/." + t.word(5)
@@ -143,8 +141,15 @@ func victimMailbox(r *rand.Rand, start time.Time) []event.Event {
 		at = at.Add(t.pause(tempo))
 		queue = append(queue, request{at, j})
 	}
+	// The loop goes on for a while after the last request. A few sessions have
+	// very long gaps; they are cut after 25 minutes.
+	stop := at.Add(30 * second)
+	if latest := start.Add(25 * minute); stop.After(latest) {
+		stop = latest
+	}
+	t.sysstat(init, stop)
 	setuid := false
-	for tick := start.Add(300 * time.Millisecond); tick.Before(start.Add(length)); {
+	for tick := start.Add(300 * time.Millisecond); tick.Before(stop); {
 		for len(queue) > 0 && queue[0].at.Before(tick) {
 			q := queue[0]
 			queue = queue[1:]
@@ -160,8 +165,8 @@ func victimMailbox(r *rand.Rand, start time.Time) []event.Event {
 			sh.stdio("null", "file", "file")
 			ready := t.after(tick.Add(200 * time.Microsecond))
 			sh.exec(ready, shell, "-p", in)
-			sh.open(ready.Add(300*time.Microsecond), in, false)
-			end, code := sh.runShell(ready, q.job.text, false, nil, &job{})
+			sh.open(ready.Add(100*time.Microsecond), in, false)
+			end, code := sh.runShell(ready.Add(200*time.Microsecond), q.job.text, false, nil, &job{})
 			sh.exit(end, code)
 			setuid = setuid || strings.Contains(q.job.text, "chmod 4755")
 			loop.open(t.after(end), out, true) // the line that says it is done
