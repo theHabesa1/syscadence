@@ -11,12 +11,16 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/unix"
 
 	"github.com/theHabesa1/syscadence/internal/event"
 )
@@ -98,6 +102,10 @@ func startLive(t *testing.T) *recorder {
 		unavailable("%v", err)
 	}
 
+	var u unix.Utsname
+	if unix.Uname(&u) == nil {
+		t.Logf("kernel %s, %d CPUs", unix.ByteSliceToString(u.Release[:]), runtime.NumCPU())
+	}
 	r := &recorder{}
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
@@ -275,6 +283,43 @@ func TestLive(t *testing.T) {
 		r.wait(t, "file removed", file(event.KindUnlink, dropped))
 		if ev := r.wait(t, "setuid bit", file(event.KindChmod, marked)); ev.File != nil && ev.File.Mode != 0o4755 {
 			t.Errorf("chmod: %+v", *ev.File)
+		}
+	})
+
+	// Each CPU has its own scratch buffer and its own hook state. A process that
+	// is pinned to one of them shows whether that CPU reports at all.
+	t.Run("every cpu", func(t *testing.T) {
+		var allowed unix.CPUSet
+		if err := unix.SchedGetaffinity(0, &allowed); err != nil {
+			t.Fatal(err)
+		}
+		for cpu := range 64 {
+			if !allowed.IsSet(cpu) {
+				continue
+			}
+			for _, how := range []string{"create", "secret"} {
+				name := filepath.Join(dir, fmt.Sprintf("cpu%d_%s.txt", cpu, how))
+				command := "echo x > " + name
+				if how == "secret" {
+					name = filepath.Join(dir, fmt.Sprintf("cpu%d", cpu), ".aws", "credentials")
+					command = "cat " + name + " 2>/dev/null; true" // a failed open counts too
+				}
+				if out, err := exec.Command("taskset", "-c", strconv.Itoa(cpu), "sh", "-c", command).CombinedOutput(); err != nil {
+					t.Fatalf("taskset: %v %s", err, out)
+				}
+				deadline := time.Now().Add(3 * time.Second)
+				for {
+					if _, ok := r.find(func(ev event.Event) bool { return ev.Kind == event.KindOpen && ev.File.Path == name }); ok {
+						t.Logf("cpu %d %s: seen", cpu, how)
+						break
+					}
+					if time.Now().After(deadline) {
+						t.Errorf("cpu %d %s: no event", cpu, how)
+						break
+					}
+					time.Sleep(20 * time.Millisecond)
+				}
+			}
 		}
 	})
 
