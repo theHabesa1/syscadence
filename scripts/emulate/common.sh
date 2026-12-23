@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Shared parts of agent-session.sh and benign-session.sh. Source it, do not run
 # it. It needs bash.
 #

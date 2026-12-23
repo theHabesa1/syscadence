@@ -55,7 +55,25 @@ func (r *recorder) wait(t *testing.T, what string, match func(event.Event) bool)
 		}
 	}
 	t.Errorf("no event: %s", what)
+	r.dump(t)
 	return event.Event{Proc: &event.Process{}}
+}
+
+// dump lists the last file and sweep events, to show what came instead.
+func (r *recorder) dump(t *testing.T) {
+	t.Helper()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, ev := range r.events[max(0, len(r.events)-60):] {
+		switch {
+		case ev.File != nil:
+			t.Logf("  got %s %+v by %d %q", ev.Kind, *ev.File, ev.Proc.PID, ev.Proc.Name())
+		case ev.Sweep != nil:
+			t.Logf("  got sweep %+v by %d %q", *ev.Sweep, ev.Proc.PID, ev.Proc.Name())
+		case ev.Kind == event.KindExec:
+			t.Logf("  got exec %d %.160q", ev.Proc.PID, ev.Proc.Argv)
+		}
+	}
 }
 
 func (r *recorder) missing(what string) bool {

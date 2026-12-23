@@ -18,7 +18,7 @@ var testStart = time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
 func eachScenario(t *testing.T, fn func(t *testing.T, s Scenario, events []event.Event)) {
 	t.Helper()
 	for _, s := range Scenarios() {
-		for _, seed := range []uint64{1, 2, 77} {
+		for _, seed := range []uint64{1, 2, 3, 4, 5, 6, 77, 9001, 9002} {
 			t.Run(fmt.Sprintf("%s/%d", s.Name, seed), func(t *testing.T) {
 				fn(t, s, s.Generate(Rand(seed), testStart))
 			})

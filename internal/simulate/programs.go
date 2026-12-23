@@ -204,7 +204,9 @@ func (p *proc) runPlain(at time.Time, name string, args []string, j *job) (time.
 	} else {
 		dur = p.t.lognormal(dur, 0.15)
 	}
-	end := at.Add(dur)
+	// Loading a program and its libraries takes this long at least. It also keeps
+	// the file operations below before the exit.
+	end := at.Add(max(dur, 1500*time.Microsecond))
 	p.files(at, name, args)
 	if name == "which" {
 		for _, a := range args {

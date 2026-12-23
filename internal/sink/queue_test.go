@@ -50,7 +50,19 @@ func (f *fakeSink) Send(_ context.Context, batch []verdict.Verdict) error {
 	return err
 }
 
-func (f *fakeSink) Close() error { f.closed = true; return nil }
+func (f *fakeSink) Close() error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.closed = true
+	return nil
+}
+
+// seen returns when the batches came, how large they were and if Close was called.
+func (f *fakeSink) seen() (at []time.Time, batches []int, closed bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.at), slices.Clone(f.batches), f.closed
+}
 
 func (f *fakeSink) taken() []string {
 	f.mu.Lock()
@@ -87,14 +99,14 @@ func TestQueueBatchesAndDelivers(t *testing.T) {
 			q.Add(in[i : i+1])
 		}
 		time.Sleep(3 * time.Second)
-		if !slices.Equal(f.batches, []int{3}) {
-			t.Errorf("batches %v, want one of three", f.batches)
+		if _, batches, _ := f.seen(); !slices.Equal(batches, []int{3}) {
+			t.Errorf("batches %v, want one of three", batches)
 		}
 		checkStats(t, q, 3, 0, 0, 0)
 		if err := q.Close(t.Context()); err != nil {
 			t.Error(err)
 		}
-		if !f.closed {
+		if _, _, closed := f.seen(); !closed {
 			t.Error("the sink was not closed")
 		}
 	})
@@ -106,8 +118,8 @@ func TestQueueFullBatchDoesNotWait(t *testing.T) {
 		q := NewQueue(f, QueueOptions{BatchSize: 4, FlushInterval: time.Hour})
 		q.Add(verdicts(9))
 		synctest.Wait()
-		if !slices.Equal(f.batches, []int{4, 4}) {
-			t.Errorf("batches %v, want 4 and 4 at once", f.batches)
+		if _, batches, _ := f.seen(); !slices.Equal(batches, []int{4, 4}) {
+			t.Errorf("batches %v, want 4 and 4 at once", batches)
 		}
 		if err := q.Close(t.Context()); err != nil {
 			t.Error(err)
@@ -258,11 +270,12 @@ func TestQueueBackoffAndRetryAfter(t *testing.T) {
 		q := NewQueue(f, QueueOptions{RetryMin: 10 * time.Second, RetryMax: time.Minute})
 		q.Add(verdicts(1))
 		time.Sleep(time.Hour)
-		if len(f.at) != 4 {
-			t.Fatalf("%d attempts, want 4", len(f.at))
+		at, _, _ := f.seen()
+		if len(at) != 4 {
+			t.Fatalf("%d attempts, want 4", len(at))
 		}
 		for i, r := range [][2]time.Duration{{5 * time.Second, 10 * time.Second}, {10 * time.Second, 20 * time.Second}, {20 * time.Minute, 20 * time.Minute}} {
-			if gap := f.at[i+1].Sub(f.at[i]); gap < r[0] || gap > r[1] {
+			if gap := at[i+1].Sub(at[i]); gap < r[0] || gap > r[1] {
 				t.Errorf("pause %d was %v, want %v to %v", i+1, gap, r[0], r[1])
 			}
 		}

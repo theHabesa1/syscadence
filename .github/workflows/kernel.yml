@@ -93,6 +93,9 @@ jobs:
           name: bpf-objects
           path: internal/sensor/objects
       - uses: go-vimto/vimto@v0.5.0 # has no major version tag yet
+      - name: Run the test as root inside the machine
+        run: |
+          printf '%s\n' 'user = "root"' 'memory = "size=1G"' 'smp = "cpus=2"' > .vimto.toml
       # The test skips itself when it cannot run, and it is not documented whether
       # the machine sees our environment. So the output has to show a pass.
       - name: Live test

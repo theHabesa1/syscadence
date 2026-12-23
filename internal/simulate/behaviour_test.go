@@ -181,3 +181,18 @@ func TestNmapUsesItsPortList(t *testing.T) {
 		}
 	}
 }
+
+// The published percentiles are 3 s, 29 s and 203 s.
+func TestVictimPausesFollowTheEvidence(t *testing.T) {
+	tr := newTrace(Rand(4), testStart, "h")
+	var all []float64
+	for range 6000 {
+		all = append(all, tr.pause(victimTempo.session(tr)).Seconds())
+	}
+	slices.Sort(all)
+	for _, tt := range []struct{ share, low, high float64 }{{0.1, 2, 6}, {0.5, 24, 34}, {0.9, 150, 260}} {
+		if got := all[int(tt.share*float64(len(all)))]; got < tt.low || got > tt.high {
+			t.Errorf("percentile %.0f is %.1f s, want %.0f to %.0f", 100*tt.share, got, tt.low, tt.high)
+		}
+	}
+}
