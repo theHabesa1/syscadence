@@ -1,0 +1,107 @@
+# Shared vocabulary of the engine and of the compiled SIEM rules.
+# Names are lower-case program names without a path or ".exe".
+
+# Offensive tools by class. Fan-out counts classes, not tools: an agent moves
+# across classes in minutes, an administrator stays in one.
+tools:
+  discovery: [nmap, masscan, rustscan, zmap, naabu, fping, arp-scan, netdiscover, nbtscan, dnsrecon, dnsenum, amass, subfinder, assetfinder, dnsx, httpx, whatweb, wafw00f, enum4linux, enum4linux-ng, smbmap, snmpwalk, onesixtyone, bbot, theharvester]
+  web_fuzz: [ffuf, gobuster, feroxbuster, dirb, dirsearch, wfuzz, katana, gospider, hakrawler, arjun, paramspider, gau, waybackurls]
+  vuln_scan: [nuclei, nikto, wpscan, joomscan, dalfox, xsstrike, testssl, testssl.sh, sslscan, sslyze, ssh-audit, trivy, jaeles, openvas, zap, zap.sh]
+  exploitation: [sqlmap, msfconsole, msfvenom, msfrpcd, searchsploit, commix, ysoserial, tplmap, ghauri, nosqlmap]
+  credential: [hydra, medusa, ncrack, john, hashcat, patator, crowbar, kerbrute, mimikatz, lazagne, sshpass, responder, cewl, secretsdump, secretsdump.py, getuserspns.py, getnpusers.py, impacket-secretsdump, impacket-getuserspns, impacket-getnpusers]
+  lateral: [netexec, nxc, crackmapexec, cme, evil-winrm, psexec.py, wmiexec.py, smbexec.py, atexec.py, impacket-psexec, impacket-wmiexec, impacket-smbexec, bloodhound-python, bloodhound, sharphound, certipy, certipy-ad, rubeus, ldapdomaindump]
+  tunnel: [chisel, ligolo, ligolo-ng, frpc, proxychains, proxychains4, gost, iodine, dnscat2, socat, sshuttle, wisp, vshell]
+  privesc: [linpeas, linpeas.sh, winpeas, winpeas.exe, pspy, pspy64, linenum.sh, lse.sh, linux-exploit-suggester.sh]
+  cloud: [pacu, scoutsuite, scout, prowler, cloudfox, roadrecon, azurehound, trufflehog, gitleaks, peirates, kube-hunter, enumerate-iam]
+
+# Everyday tools that also reconnoitre. They count only as weak evidence.
+dual_use: [curl, wget, nc, ncat, netcat, dig, whois, openssl, telnet, ldapsearch, smbclient, rpcclient, aws, az, gcloud, kubectl, docker, psql, mysql, redis-cli, ssh, scp]
+
+shells: [sh, bash, dash, zsh, ash, ksh, fish, busybox, cmd, powershell, pwsh]
+
+# Programs that only launch another program. Lineage looks through them.
+wrappers: [env, nice, nohup, setsid, timeout, stdbuf, sudo, doas, su, xargs, time, ionice, chroot, unshare, tini, dumb-init, artex-exec-wrap]
+
+# Where a session starts: walking up from a process stops below these.
+boundaries: [systemd, init, launchd, containerd-shim, containerd-shim-runc-v2, containerd, dockerd, runc, crun, conmon, kubelet, cron, crond, atd, sshd, sshd-session, login, gdm, gnome-shell, tmux, screen, services, svchost, wininit, winlogon, explorer]
+
+# Services whose children should not be shells.
+services: [nginx, apache2, httpd, php-fpm, php-fpm7.4, php-fpm8.1, php-fpm8.2, php-fpm8.3, php-fpm8.4, php-cgi, w3wp, tomcat, catalina, java, postgres, mysqld, mariadbd, sqlservr, mongod, redis-server, oracle, gunicorn, uwsgi, uvicorn, puma, unicorn, caddy, lighttpd, node, beam.smp, dotnet]
+
+# Known coding agents. Used as a label only; it never lowers a score, because
+# some attack frameworks drive exactly these programs.
+coding_agents: [claude, codex, gemini, cursor, cursor-agent, aider, opencode, goose, copilot, windsurf, amp, crush]
+
+# Model APIs. A match is a DNS suffix on a label boundary.
+llm_domains:
+  - api.anthropic.com
+  - api.openai.com
+  - generativelanguage.googleapis.com
+  - aiplatform.googleapis.com
+  - openai.azure.com
+  - services.ai.azure.com
+  - openrouter.ai
+  - api.deepseek.com
+  - api.mistral.ai
+  - api.x.ai
+  - api.groq.com
+  - api.together.xyz
+  - api.fireworks.ai
+  - api.moonshot.ai
+  - api.moonshot.cn
+  - api.minimax.io
+  - api.z.ai
+  - open.bigmodel.cn
+  - dashscope.aliyuncs.com
+  - dashscope-us.aliyuncs.com
+  - ark.cn-beijing.volces.com
+  - tokenhub.tencentmaas.com
+  - api.modelarts-maas.com
+  - api-ap-southeast-1.modelarts-maas.com
+  - opencode.ai
+  - api.cohere.com
+  - api.perplexity.ai
+  - router.huggingface.co
+# Regional endpoints that a plain suffix cannot express.
+llm_domain_patterns:
+  - '^[a-z0-9-]+-aiplatform\.googleapis\.com$'
+  - '^bedrock-(runtime|mantle)[a-z0-9.-]*\.amazonaws\.com$'
+# Local model servers, by port. Weak on their own.
+llm_ports: [11434, 1234, 8000]
+
+# Watched files, grouped by the kind of secret they hold. A sweep counts kinds.
+# Patterns are RE2 on the full path; ~ is not expanded.
+secrets:
+  cloud: ['/\.aws/(credentials|config)$', '/\.azure/', '/\.config/gcloud/', '/\.boto$', '/application_default_credentials\.json$']
+  ssh: ['/\.ssh/(id_[a-z0-9_]+|authorized_keys|config)$', '/etc/ssh/ssh_host_[a-z0-9]+_key$']
+  kube: ['/\.kube/config$', '/var/run/secrets/kubernetes\.io/', '/etc/kubernetes/(admin|kubelet)\.conf$', '/etc/rancher/k3s/k3s\.yaml$']
+  system: ['^/etc/shadow-?$', '^/etc/gshadow-?$', '^/etc/sudoers', '/sam$', '/ntds\.dit$', '/etc/krb5\.keytab$']
+  app: ['/\.env(\.[a-z0-9_.-]+)?$', '/wp-config\.php$', '/web\.config$', '/appsettings(\.[a-z]+)?\.json$', '/config/database\.yml$', '/settings\.py$', '/\.pgpass$', '/\.my\.cnf$', '/tomcat-users\.xml$']
+  token: ['/\.git-credentials$', '/\.netrc$', '/\.npmrc$', '/\.pypirc$', '/\.docker/config\.json$', '/\.vault-token$', '/\.config/gh/hosts\.yml$']
+  history: ['/\.(bash|zsh|python|mysql|psql)_history$']
+  proc_env: ['^/proc/([0-9]+|self)/environ$']
+
+# Allow-listed environment markers. Sensors may report these and no others.
+env_tags: [STRIX_AGENT_ID, ARTEX_EXEC_TASK, ARTEX_SANDBOX, CLAUDECODE, CODEX_SANDBOX_NETWORK_DISABLED, GITHUB_ACTIONS, GITLAB_CI, JENKINS_URL, ANSIBLE_VERSION]
+
+metadata_ips: ['169.254.169.254', '169.254.170.2', '169.254.170.23', 'fd00:ec2::254', '100.100.100.200']
+
+# Artefacts that name a framework. Trivially changed by an operator, so they
+# only label a verdict and add a little weight. Evidence for each entry is in
+# docs/research.md.
+frameworks:
+  - {name: ARTEX, field: cmdline, pattern: '\bartex-exec-wrap\b|__artex-exec-drop\b', confidence: high}
+  - {name: ARTEX, field: cmdline, pattern: '/tmp/artex-shell-[^ ]+\.sock|/tmp/\.artex-pgid-', confidence: high}
+  - {name: ARTEX, field: exe, pattern: '/tmp/artex-exec-[^/]+/', confidence: high}
+  - {name: ARTEX, field: container, pattern: '^artex-(worker|egress|runner|sbx)\b', confidence: high}
+  - {name: ARTEX, field: env, pattern: '^ARTEX_(EXEC_TASK|SANDBOX)=', confidence: high}
+  - {name: ARTEX, field: cloud_ua, pattern: '(?i)\b(artex[-/]|norma/\d)', confidence: medium}
+  - {name: ARTEX, field: cmdline, pattern: '(?i)\bartx?ex?_(persist|write|control)[a-z_]*', confidence: medium}
+  - {name: PentAGI, field: cmdline, pattern: 'oom_score_adj.{0,120}exec sh -c "\$0"', confidence: high}
+  - {name: PentAGI, field: container, pattern: 'pentagi-terminal-\d+', confidence: high}
+  - {name: Strix, field: cmdline, pattern: '\bSTRIX_AGENT_ID=[0-9a-f]{8}\b', confidence: high}
+  - {name: Strix, field: env, pattern: '^STRIX_AGENT_ID=', confidence: high}
+  - {name: Strix, field: image, pattern: 'strix-sandbox', confidence: high}
+  - {name: HexStrike, field: cmdline, pattern: 'hexstrike_(server|mcp)\.py', confidence: high}
+  - {name: HexStrike, field: cloud_ua, pattern: '(?i)hexstrike', confidence: medium}
+  - {name: PentestGPT, field: cmdline, pattern: '\bpentestgpt(_agent)?\b', confidence: medium}
