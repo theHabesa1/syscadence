@@ -1,0 +1,40 @@
+id: fe89440e-b089-41d9-aa9e-735637be74f7
+name: Callback token of an attack agent in a web request
+status: experimental
+description: >-
+  A request carries a token of the form "oob_" and 32 hexadecimal digits in its path, referrer or
+  user agent. ARTEX puts such tokens into its payloads and waits for the target to call back with
+  them. The callback listener is off unless the operator sets it up. Tokens in request bodies do
+  not appear in access logs.
+severity: medium
+attack: [T1190]
+tactics: [InitialAccess]
+source: web
+match:
+  any:
+    - {field: http.path, op: regex, value: '(?:^|[^a-z0-9])oob_[0-9a-f]{32}(?:$|[^0-9a-f])'}
+    - {field: http.referer, op: regex, value: '(?:^|[^a-z0-9])oob_[0-9a-f]{32}(?:$|[^0-9a-f])'}
+    - {field: http.user_agent, op: regex, value: '(?:^|[^a-z0-9])oob_[0-9a-f]{32}(?:$|[^0-9a-f])'}
+false_positives:
+  - 'An application that uses the same prefix for its own identifiers'
+  - 'An authorised test'
+references:
+  - https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/oob/oob.go#L33-L41
+  - https://attack.mitre.org/techniques/T1190/
+tests:
+  - name: 'token in the path'
+    match: true
+    events:
+      - {http.method: 'GET', http.path: '/fetch?u=http://203.0.113.9/oob/oob_0123456789abcdef0123456789abcdef', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+  - name: 'token in the user agent'
+    match: true
+    events:
+      - {http.method: 'GET', http.path: '/', http.status: '200', http.user_agent: 'x http://203.0.113.9/oob/oob_0123456789abcdef0123456789abcdef', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+  - name: 'token is too short'
+    match: false
+    events:
+      - {http.method: 'GET', http.path: '/item/oob_01234567', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}
+  - name: 'longer identifier'
+    match: false
+    events:
+      - {http.method: 'GET', http.path: '/item/oob_0123456789abcdef0123456789abcdef01', http.status: '200', http.user_agent: 'Go-http-client/1.1', source.ip: '198.51.100.7', host.name: 'www.example.com'}

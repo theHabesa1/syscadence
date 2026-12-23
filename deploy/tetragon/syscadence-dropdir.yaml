@@ -1,0 +1,55 @@
+# New and deleted files in directories where anyone can write.
+#
+# Why: offense.capture_files (one output file with a random name per command)
+# and offense.mailbox_shell (a loop runs each new file and removes it).
+#
+# Cost: the highest of all files here. Compilers, package managers and browsers
+# create many files below /tmp. Load it on servers. Leave it out on build hosts
+# and workstations, or measure it there first.
+#
+# Extend the list with your web roots, at most 4 values. The engine also knows
+# /var/www/, /srv/ and /usr/share/nginx/.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: "syscadence-dropdir"
+spec:
+  kprobes:
+  # The kernel clears O_CREAT from f_flags at the end of open(2). This check
+  # runs before that, so the flag is still visible. 64 is O_CREAT.
+  - call: "security_file_open"
+    syscall: false
+    args:
+    - index: 0
+      type: "file"
+    - index: 0
+      type: "uint32"
+      resolve: "f_flags"
+      label: "f_flags"
+    selectors:
+    - matchArgs:
+      - args: [0]
+        operator: "Prefix"
+        values: ["/tmp/", "/var/tmp/", "/dev/shm/", "/var/www/"]
+      - args: [1]
+        operator: "Mask"
+        values: ["64"]
+  # rm uses unlinkat(2). Programs that call the older unlink(2) are not seen:
+  # that call does not exist on arm64, and an unknown symbol stops the policy
+  # from loading. Relative paths do not match the filter.
+  - call: "sys_unlinkat"
+    syscall: true
+    args:
+    - index: 0
+      type: "int"
+      label: "dfd"
+    - index: 1
+      type: "string"
+    - index: 2
+      type: "int"
+      label: "flag"
+    selectors:
+    - matchArgs:
+      - index: 1
+        operator: "Prefix"
+        values: ["/tmp/", "/var/tmp/", "/dev/shm/", "/var/www/"]

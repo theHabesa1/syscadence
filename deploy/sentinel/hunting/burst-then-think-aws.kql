@@ -1,0 +1,36 @@
+// Burst then think on the AWS control plane: one access key calls several
+// services in quick bursts, with pauses as long as a model needs to answer.
+//
+// CloudTrail times have a resolution of one second, so gaps are counted in
+// seconds and a burst means "within the same or the next second". Dashboards
+// and inventory tools also make bursts, but they repeat the same calls, which
+// is why the hunt asks for many different actions. The thresholds are starting
+// points and were not measured on real data.
+let ThinkMinS = 3;
+let ThinkMaxS = 90;
+AWSCloudTrail
+| where TimeGenerated > ago(1d)
+| where isnotempty(UserIdentityAccessKeyId) and isempty(UserIdentityInvokedBy)
+| project TimeGenerated, UserIdentityAccessKeyId, SourceIpAddress, UserIdentityArn, EventSource, EventName, ErrorCode, UserAgent
+| sort by UserIdentityAccessKeyId asc, SourceIpAddress asc, TimeGenerated asc
+| extend GapS = iff(UserIdentityAccessKeyId == prev(UserIdentityAccessKeyId) and SourceIpAddress == prev(SourceIpAddress),
+    datetime_diff("second", TimeGenerated, prev(TimeGenerated)), long(null))
+| summarize
+    FirstSeen = min(TimeGenerated),
+    LastSeen = max(TimeGenerated),
+    Calls = count(),
+    Actions = dcount(EventName),
+    Services = dcount(EventSource),
+    Denied = countif(ErrorCode has_any ("AccessDenied", "UnauthorizedOperation", "AccessDeniedException")),
+    BurstGaps = countif(GapS <= 1),
+    ThinkGaps = countif(GapS between (ThinkMinS .. ThinkMaxS)),
+    Gaps = countif(isnotnull(GapS)),
+    ActionSet = make_set(EventName, 40),
+    Clients = make_set(UserAgent, 5)
+    by UserIdentityAccessKeyId, SourceIpAddress, UserIdentityArn
+| where Calls >= 20 and Actions >= 10 and Services >= 3 and ThinkGaps >= 5
+| extend TwoModeShare = round(todouble(BurstGaps + ThinkGaps) / Gaps, 2)
+| where TwoModeShare >= 0.8
+// New actions keep coming in an exploration. A scheduled tool repeats its own.
+| extend Novelty = round(todouble(Actions) / Calls, 2)
+| sort by Novelty desc, ThinkGaps desc

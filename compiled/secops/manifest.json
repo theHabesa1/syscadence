@@ -1,0 +1,310 @@
+{
+  "rules": [
+    {
+      "name": "syscadence_aws_audit_or_threat_detection_switched_off",
+      "id": "a312d8c8-67c1-431b-a9ed-9aba3e10a13c",
+      "title": "AWS audit or threat detection switched off",
+      "file": "rules/aws_audit_or_threat_detection_switched_off.yaral",
+      "source": "cloud_aws",
+      "severity": "high",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_one_aws_credential_lists_eight_kinds_of_resource",
+      "id": "8d7f24f0-979c-41cf-ac71-855f8e488482",
+      "title": "One AWS credential lists eight kinds of resource",
+      "file": "rules/one_aws_credential_lists_eight_kinds_of_resource.yaral",
+      "source": "cloud_aws",
+      "severity": "medium",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_one_aws_credential_explores_and_uses_bedrock_models",
+      "id": "5064ceec-94c0-4360-a43a-db77310f7899",
+      "title": "One AWS credential explores and uses Bedrock models",
+      "file": "rules/one_aws_credential_explores_and_uses_bedrock_models.yaral",
+      "source": "cloud_aws",
+      "severity": "medium",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_one_aws_credential_is_refused_for_eight_different_actions",
+      "id": "c88431d6-44e9-4e61-a2c4-7c650375b8b7",
+      "title": "One AWS credential is refused for eight different actions",
+      "file": "rules/one_aws_credential_is_refused_for_eight_different_actions.yaral",
+      "source": "cloud_aws",
+      "severity": "medium",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_one_aws_credential_reads_secrets_in_a_burst",
+      "id": "72762a1c-4cfb-4e37-a7b5-55b0bbf1e9d0",
+      "title": "One AWS credential reads secrets in a burst",
+      "file": "rules/one_aws_credential_reads_secrets_in_a_burst.yaral",
+      "source": "cloud_aws",
+      "severity": "medium",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_new_long_lived_service_credential_for_an_iam_user",
+      "id": "cdbcae5b-7827-4ff5-a127-3a166468e7c6",
+      "title": "New long-lived service credential for an IAM user",
+      "file": "rules/new_long_lived_service_credential_for_an_iam_user.yaral",
+      "source": "cloud_aws",
+      "severity": "medium",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_one_aws_credential_creates_several_ways_to_log_in",
+      "id": "4362cf30-3fc4-4271-add0-705d6d4e6a58",
+      "title": "One AWS credential creates several ways to log in",
+      "file": "rules/one_aws_credential_creates_several_ways_to_log_in.yaral",
+      "source": "cloud_aws",
+      "severity": "high",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_one_google_cloud_identity_maps_access_and_secrets",
+      "id": "ce6f71ba-0317-48ff-aa22-b6d43df46086",
+      "title": "One Google Cloud identity maps access and secrets",
+      "file": "rules/one_google_cloud_identity_maps_access_and_secrets.yaral",
+      "source": "cloud_gcp",
+      "severity": "medium",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_service_account_creates_a_service_account_key",
+      "id": "1810c5bc-c56f-4636-a0d0-7e4ab9fc6d44",
+      "title": "Service account creates a service account key",
+      "file": "rules/service_account_creates_a_service_account_key.yaral",
+      "source": "cloud_gcp",
+      "severity": "medium",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_google_cloud_log_routing_or_storage_removed",
+      "id": "e4bd3f20-fbef-49cf-a40c-6c1e08a576ef",
+      "title": "Google Cloud log routing or storage removed",
+      "file": "rules/google_cloud_log_routing_or_storage_removed.yaral",
+      "source": "cloud_gcp",
+      "severity": "medium",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_one_google_cloud_identity_is_refused_for_eight_different_methods",
+      "id": "50928048-e334-4fb9-a47c-bf0f3cc1d2a4",
+      "title": "One Google Cloud identity is refused for eight different methods",
+      "file": "rules/one_google_cloud_identity_is_refused_for_eight_different_methods.yaral",
+      "source": "cloud_gcp",
+      "severity": "medium",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_one_google_cloud_identity_reads_secrets_in_a_burst",
+      "id": "467d8802-ef5f-4382-a034-3d8fb1de8ab4",
+      "title": "One Google Cloud identity reads secrets in a burst",
+      "file": "rules/one_google_cloud_identity_reads_secrets_in_a_burst.yaral",
+      "source": "cloud_gcp",
+      "severity": "medium",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_one_google_cloud_identity_mints_many_tokens",
+      "id": "6055a0f6-5cf4-4188-a831-ab6f8e7ef33c",
+      "title": "One Google Cloud identity mints many tokens",
+      "file": "rules/one_google_cloud_identity_mints_many_tokens.yaral",
+      "source": "cloud_gcp",
+      "severity": "low",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_interactsh_label_below_any_domain",
+      "id": "0f663af9-a61d-48fa-a80e-fefd3a434fe9",
+      "title": "Interactsh label below any domain",
+      "file": "rules/interactsh_label_below_any_domain.yaral",
+      "source": "dns",
+      "severity": "medium",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_strix_agent_id_in_front_of_a_shell",
+      "id": "9503d6e4-c9b9-4d95-a7d5-412ad38ec9dd",
+      "title": "Strix agent id in front of a shell",
+      "file": "rules/strix_agent_id_in_front_of_a_shell.yaral",
+      "source": "process",
+      "severity": "medium",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_each_shell_command_writes_to_its_own_random_file",
+      "id": "2051b976-68cf-43db-af1c-15102ddf99fa",
+      "title": "Each shell command writes to its own random file",
+      "file": "rules/each_shell_command_writes_to_its_own_random_file.yaral",
+      "source": "process",
+      "severity": "medium",
+      "run_frequency": "HOURLY_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_landlock_wrapper_starts_a_one_shot_shell",
+      "id": "011f4e30-f26f-4053-a09c-15bc5a66d525",
+      "title": "Landlock wrapper starts a one-shot shell",
+      "file": "rules/landlock_wrapper_starts_a_one_shot_shell.yaral",
+      "source": "process",
+      "severity": "medium",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_service_runs_ten_different_shell_commands",
+      "id": "02baca8f-2062-458d-a11c-0488d8671848",
+      "title": "Service runs ten different shell commands",
+      "file": "rules/service_runs_ten_different_shell_commands.yaral",
+      "source": "process",
+      "severity": "high",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_service_starts_a_shell_that_shapes_its_output_for_a_reader",
+      "id": "6858cc06-13d5-4b31-ac26-8a9d395c80cf",
+      "title": "Service starts a shell that shapes its output for a reader",
+      "file": "rules/service_starts_a_shell_that_shapes_its_output_for_a_reader.yaral",
+      "source": "process",
+      "severity": "high",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_shell_copied_or_changed_to_run_as_its_owner",
+      "id": "0ce79ae2-7bfa-4e0e-abf8-92ff6d667c7b",
+      "title": "Shell copied or changed to run as its owner",
+      "file": "rules/shell_copied_or_changed_to_run_as_its_owner.yaral",
+      "source": "process",
+      "severity": "high",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_shell_tags_itself_through_oom_score_adj_and_runs_another_shell",
+      "id": "d2c100b5-5ac4-40e3-ac05-c103b70b64bf",
+      "title": "Shell tags itself through oom_score_adj and runs another shell",
+      "file": "rules/shell_tags_itself_through_oom_score_adj_and_runs_another_shell.yaral",
+      "source": "process",
+      "severity": "medium",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_shell_runs_a_series_of_text_files",
+      "id": "c35af27a-4efc-4b5b-a09c-d08fa75f26a9",
+      "title": "Shell runs a series of text files",
+      "file": "rules/shell_runs_a_series_of_text_files.yaral",
+      "source": "process",
+      "severity": "high",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_five_different_attack_tools_on_one_host",
+      "id": "37db167b-dfee-47c5-aa05-5e971b2fd9f3",
+      "title": "Five different attack tools on one host",
+      "file": "rules/five_different_attack_tools_on_one_host.yaral",
+      "source": "process",
+      "severity": "medium",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_one_command_checks_for_many_attack_tools",
+      "id": "6f55c876-e363-4b8e-a994-5555b23c66e0",
+      "title": "One command checks for many attack tools",
+      "file": "rules/one_command_checks_for_many_attack_tools.yaral",
+      "source": "process",
+      "severity": "medium",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_burst_of_program_lookups_with_which",
+      "id": "7cc12bd5-9f8c-4d8e-aa5f-e5ad5c2b0018",
+      "title": "Burst of program lookups with which",
+      "file": "rules/burst_of_program_lookups_with_which.yaral",
+      "source": "process",
+      "severity": "medium",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_attack_tools_run_in_one_shot_shells_with_shortened_output",
+      "id": "f17e7654-0897-46b1-a865-919ab364161e",
+      "title": "Attack tools run in one-shot shells with shortened output",
+      "file": "rules/attack_tools_run_in_one_shot_shells_with_shortened_output.yaral",
+      "source": "process",
+      "severity": "medium",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_watchdog_restarts_a_shell_script_with_setsid",
+      "id": "ac1e3fd6-1b94-44cb-a309-32f0020acad5",
+      "title": "Watchdog restarts a shell script with setsid",
+      "file": "rules/watchdog_restarts_a_shell_script_with_setsid.yaral",
+      "source": "process",
+      "severity": "medium",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_ai_agent_drives_a_shell_on_a_server",
+      "id": "18cfc01b-b3d1-44c6-a44f-6c677077b2c1",
+      "title": "AI agent drives a shell on a server",
+      "file": "rules/ai_agent_drives_a_shell_on_a_server.yaral",
+      "source": "verdict",
+      "severity": "medium",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_agentic_attack_verdict",
+      "id": "cfbb9857-f619-4b26-a987-5f7009911823",
+      "title": "Agentic attack verdict",
+      "file": "rules/agentic_attack_verdict.yaral",
+      "source": "verdict",
+      "severity": "high",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_agentic_attack_verdict_critical",
+      "id": "72171ad2-cf5a-49ec-aa11-2006e1583891",
+      "title": "Agentic attack verdict, critical",
+      "file": "rules/agentic_attack_verdict_critical.yaral",
+      "source": "verdict",
+      "severity": "critical",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_offensive_activity_verdict_without_agent_evidence",
+      "id": "45d08424-7286-43d8-aad1-c3bee16faaf0",
+      "title": "Offensive activity verdict without agent evidence",
+      "file": "rules/offensive_activity_verdict_without_agent_evidence.yaral",
+      "source": "verdict",
+      "severity": "medium",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_head_probes_for_login_signup_app_and_docs",
+      "id": "0896e042-2c8e-46b3-a468-de861cb7ea98",
+      "title": "HEAD probes for login, signup, app and docs",
+      "file": "rules/head_probes_for_login_signup_app_and_docs.yaral",
+      "source": "web",
+      "severity": "low",
+      "run_frequency": "LIVE_CUSTOMIZABLE"
+    },
+    {
+      "name": "syscadence_callback_token_of_an_attack_agent_in_a_web_request",
+      "id": "fe89440e-b089-41d9-aa9e-735637be74f7",
+      "title": "Callback token of an attack agent in a web request",
+      "file": "rules/callback_token_of_an_attack_agent_in_a_web_request.yaral",
+      "source": "web",
+      "severity": "medium",
+      "run_frequency": "LIVE"
+    },
+    {
+      "name": "syscadence_one_client_fetches_many_text_files_with_random_names",
+      "id": "7f35d0a2-0ca8-4350-acbf-2a0f7ac699e1",
+      "title": "One client fetches many text files with random names",
+      "file": "rules/one_client_fetches_many_text_files_with_random_names.yaral",
+      "source": "web",
+      "severity": "high",
+      "run_frequency": "HOURLY_CUSTOMIZABLE"
+    }
+  ]
+}

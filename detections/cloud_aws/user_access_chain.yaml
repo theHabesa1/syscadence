@@ -1,0 +1,47 @@
+id: 4362cf30-3fc4-4271-add0-705d6d4e6a58
+name: One AWS credential creates several ways to log in
+status: experimental
+description: >-
+  One access key makes three different kinds of change within fifteen minutes that each create or
+  widen the access of an IAM user: a new user, a new key, a console password, a policy or a group.
+  Role changes are not included, because infrastructure as code makes them all the time. Denied
+  attempts count as well.
+severity: high
+attack: [T1098.001, T1136.003]
+tactics: [Persistence]
+source: cloud_aws
+match:
+  field: cloud.action
+  op: in
+  values: [CreateUser, CreateAccessKey, CreateLoginProfile, UpdateLoginProfile, AttachUserPolicy, PutUserPolicy, AddUserToGroup, CreateServiceSpecificCredential]
+threshold:
+  group_by: [cloud.credential]
+  distinct: cloud.action
+  count: 3
+  window: 15m
+false_positives:
+  - 'Scripts that create accounts for new staff'
+  - 'Infrastructure as code that manages IAM users'
+references:
+  - https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/
+  - https://attack.mitre.org/techniques/T1098/001/
+  - https://attack.mitre.org/techniques/T1136/003/
+tests:
+  - name: 'user, policy and key'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'iam.amazonaws.com', cloud.action: 'CreateUser', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 'iam.amazonaws.com', cloud.action: 'AttachUserPolicy', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'iam.amazonaws.com', cloud.action: 'CreateAccessKey', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+  - name: 'key rotation'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'iam.amazonaws.com', cloud.action: 'CreateAccessKey', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 'iam.amazonaws.com', cloud.action: 'CreateAccessKey', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'iam.amazonaws.com', cloud.action: 'CreateAccessKey', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+  - name: 'spread over a day'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'iam.amazonaws.com', cloud.action: 'CreateUser', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T15:33:20Z', cloud.service: 'iam.amazonaws.com', cloud.action: 'AttachUserPolicy', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T21:06:40Z', cloud.service: 'iam.amazonaws.com', cloud.action: 'CreateAccessKey', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}

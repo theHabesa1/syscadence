@@ -1,0 +1,183 @@
+# Builds a release from a version tag. Files and image are built here, never on
+# somebody's computer, and each gets an attestation that names this workflow run.
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - name: The tag is a version
+        id: version
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::$TAG is not a version such as v1.2.3 or v1.2.3-rc.1"
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          prerelease=false
+          if [[ "$TAG" == *-* ]]; then prerelease=true; fi
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+      # No cache in this workflow: a run of another branch could have filled it.
+      - uses: actions/setup-go@v7
+        with: {go-version: stable, cache: false}
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go run ./cmd/syscadence validate
+
+  files:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with: {go-version: stable, cache: false}
+      - name: Install the compiler for the kernel programs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-18 llvm-18 libbpf-dev linux-libc-dev make
+      - run: make -C bpf -B
+      # Linux has everything. The kernel sensor does not exist on Windows and
+      # macOS; there the program reads files, replays traces and compiles rules.
+      - name: Build
+        run: |
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            export GOOS="${target%/*}" GOARCH="${target#*/}"
+            name="syscadence_${VERSION}_${GOOS}_${GOARCH}"
+            program=syscadence
+            if [ "$GOOS" = windows ]; then program=syscadence.exe; fi
+            mkdir -p "build/$name"
+            go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o "build/$name/$program" ./cmd/syscadence
+            cp LICENSE NOTICE THIRD_PARTY_NOTICES.md README.md "build/$name/"
+            if [ "$GOOS" = linux ]; then cp -r deploy/systemd "build/$name/"; rm "build/$name"/systemd/*_test.go; fi
+            if [ "$GOOS" = windows ]; then
+              (cd build && zip -q -r "../dist/$name.zip" "$name")
+            else
+              tar -C build --owner=0 --group=0 -czf "dist/$name.tar.gz" "$name"
+            fi
+          done
+      # Rules for sites that only want the SIEM content.
+      - run: tar --owner=0 --group=0 -czf "dist/syscadence_${VERSION}_rules.tar.gz" compiled LICENSE NOTICE
+      - name: Software bill of materials for each program
+        run: |
+          for dir in build/*/; do
+            name="$(basename "$dir")"
+            program="$(find "$dir" -maxdepth 1 -name 'syscadence*' -type f)"
+            go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0 \
+              bin -json -std -version "v$VERSION" -output "dist/$name.cdx.json" "$program"
+          done
+      - name: Checksums
+        run: cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  image:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # push the image
+      id-token: write # sign the attestation
+      attestations: write # store it
+    env:
+      # Registry names are lower case.
+      IMAGE: ghcr.io/thehabesa1/syscadence
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tags
+        id: tags
+        env:
+          PRERELEASE: ${{ needs.check.outputs.prerelease }}
+        run: |
+          {
+            echo "tags<<END"
+            echo "$IMAGE:$VERSION"
+            if [ "$PRERELEASE" = false ]; then echo "$IMAGE:latest"; fi
+            echo "END"
+          } >> "$GITHUB_OUTPUT"
+      # Both architectures are cross-compiled, so no emulator is needed.
+      - uses: docker/build-push-action@v7
+        id: build
+        with:
+          context: .
+          file: deploy/docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=${{ needs.check.outputs.version }}
+          tags: ${{ steps.tags.outputs.tags }}
+          push: true
+          provenance: mode=max
+          sbom: true
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+          # The record for organisations needs one more permission.
+          create-storage-record: false
+
+  publish:
+    needs: [check, files, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the release
+      id-token: write # sign the attestation
+      attestations: write # store it
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-checksums: dist/SHA256SUMS
+      # A draft: a person reads the notes and presses the button.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRERELEASE: ${{ needs.check.outputs.prerelease }}
+        run: |
+          gh release create "$TAG" --verify-tag --draft --generate-notes \
+            --prerelease="$PRERELEASE" --title "Syscadence $TAG" dist/*

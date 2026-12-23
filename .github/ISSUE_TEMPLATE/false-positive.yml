@@ -1,0 +1,71 @@
+name: False positive
+description: Normal work that raised a verdict
+title: "False positive: "
+labels: [false-positive]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        False positives are the hardest part of this problem, so these reports are the most useful ones.
+        **This issue is public.** Replace real addresses, host names, user names and account numbers with made-up ones, and check the evidence for secrets.
+  - type: input
+    id: activity
+    attributes:
+      label: What was really going on?
+      placeholder: Nightly Ansible run against 40 hosts
+    validations:
+      required: true
+  - type: dropdown
+    id: class
+    attributes:
+      label: Verdict class
+      options: [agentic-attack, offensive-activity, ai-agent-active, compiled SIEM rule]
+    validations:
+      required: true
+  - type: textarea
+    id: verdict
+    attributes:
+      label: Verdict
+      description: The whole JSON record. The signals with their strength show what has to change.
+      render: json
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Event source
+      multiple: true
+      options: [ebpf, tetragon, falco, auditd, sysmon, cloudtrail, gcpaudit, compiled SIEM rule only]
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Host role
+      options: [server, workstation, ci, not set]
+  - type: input
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      placeholder: Every night, on every host
+  - type: textarea
+    id: trace
+    attributes:
+      label: Trace
+      description: >
+        If you can share one: a made-up or cleaned event trace in the native JSON format that raises the same verdict. It can become a regression test.
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of "syscadence version".
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: There is no secret and no personal data in this report.
+          required: true

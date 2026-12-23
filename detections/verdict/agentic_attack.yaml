@@ -1,0 +1,34 @@
+id: cfbb9857-f619-4b26-a987-5f7009911823
+name: Agentic attack verdict
+status: experimental
+description: >-
+  The Syscadence engine found a session that is driven like an AI agent and does offensive work.
+  Both scores rest on two or more independent observations. Critical verdicts have a rule of their
+  own.
+severity: high
+attack: [T1059]
+tactics: [Execution]
+source: verdict
+match:
+  all:
+    - {field: verdict.class, op: eq, value: agentic-attack}
+    - not: {field: verdict.severity, op: eq, value: critical}
+false_positives:
+  - 'An authorised penetration test that uses an AI agent'
+  - 'A developer who lets a coding agent run security tools against a test system'
+references:
+  - https://github.com/theHabesa1/syscadence/blob/main/docs/design.md
+  - https://attack.mitre.org/techniques/T1059/
+tests:
+  - name: 'high agentic attack'
+    match: true
+    events:
+      - {verdict.class: 'agentic-attack', verdict.severity: 'high', verdict.score: '88', verdict.session_id: 's-1', host.name: 'web-01'}
+  - name: 'critical has its own rule'
+    match: false
+    events:
+      - {verdict.class: 'agentic-attack', verdict.severity: 'critical', verdict.score: '88', verdict.session_id: 's-1', host.name: 'web-01'}
+  - name: 'agent without offensive work'
+    match: false
+    events:
+      - {verdict.class: 'ai-agent-active', verdict.severity: 'informational', verdict.score: '88', verdict.session_id: 's-1', host.name: 'web-01'}

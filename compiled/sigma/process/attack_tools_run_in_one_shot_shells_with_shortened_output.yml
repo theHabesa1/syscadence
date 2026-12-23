@@ -1,0 +1,65 @@
+title: Attack tools run in one-shot shells with shortened output - Single Event
+id: 018e204c-4032-5cb2-8fc9-8cb22658dc9f
+name: attack_tools_run_in_one_shot_shells_with_shortened_output_base
+status: experimental
+description: Three different one-shot shells within fifteen minutes run an attack tool and cut its output with head, tail or grep in the same command. A person reads the whole result or a report file. A language model has a limited input and asks for the first lines. The rule needs both the tool name and the shape.
+references:
+    - https://github.com/silexi/ai-pentest-agent-detection
+    - https://attack.mitre.org/techniques/T1046/
+author: Syscadence contributors
+tags:
+    - attack.execution
+    - attack.discovery
+    - attack.t1059.004
+    - attack.t1046
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        Image|endswith:
+            - '/ash'
+            - '/bash'
+            - '/busybox'
+            - '/cmd'
+            - '/dash'
+            - '/fish'
+            - '/ksh'
+            - '/powershell'
+            - '/pwsh'
+            - '/sh'
+            - '/zsh'
+        CommandLine|re|i: '\s-l?c\s.*\b(?:nmap|nuclei|httpx|subfinder|katana|ffuf|dalfox|sqlmap|hydra|ncrack|john|hashcat|nikto|gobuster|feroxbuster|dirb|wfuzz|wpscan|masscan|amass|medusa|dnsrecon|msfconsole|searchsploit|netexec|crackmapexec|rustscan|whatweb|commix)\s.*2>&1\s*\|\s*(?:head|tail|grep)\b'
+    condition: selection
+falsepositives:
+    - A penetration tester with home-made helper scripts
+    - A scheduled scan that filters its output
+level: informational
+---
+title: Attack tools run in one-shot shells with shortened output
+id: f17e7654-0897-46b1-a865-919ab364161e
+status: experimental
+description: Three different one-shot shells within fifteen minutes run an attack tool and cut its output with head, tail or grep in the same command. A person reads the whole result or a report file. A language model has a limited input and asks for the first lines. The rule needs both the tool name and the shape.
+references:
+    - https://github.com/silexi/ai-pentest-agent-detection
+    - https://attack.mitre.org/techniques/T1046/
+author: Syscadence contributors
+tags:
+    - attack.execution
+    - attack.discovery
+    - attack.t1059.004
+    - attack.t1046
+correlation:
+    type: value_count
+    rules:
+        - attack_tools_run_in_one_shot_shells_with_shortened_output_base
+    group-by:
+        - Computer
+    timespan: 15m
+    condition:
+        gte: 3
+        field: CommandLine
+falsepositives:
+    - A penetration tester with home-made helper scripts
+    - A scheduled scan that filters its output
+level: medium

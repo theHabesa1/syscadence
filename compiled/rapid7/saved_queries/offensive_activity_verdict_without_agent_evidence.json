@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Offensive activity verdict without agent evidence",
+    "leql": {
+      "statement": "where(vendor = \"syscadence\" AND event_kind = \"verdict\" AND class IIN [\"offensive-activity\"])",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

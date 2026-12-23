@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: syscadence
+  labels:
+    app.kubernetes.io/name: syscadence
+    # The sensor needs the host's process list, two host paths and added
+    # capabilities. The "baseline" and "restricted" levels forbid all three. Do
+    # not run anything else in this namespace.
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: privileged

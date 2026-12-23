@@ -1,0 +1,27 @@
+# Optional rule: a process puts itself into a Landlock sandbox.
+#
+# Why: ARTEX and several coding agents restrict a process and then turn the same
+# PID into a shell, once per command.
+#
+# Falco has no detailed event for this call, only a generic one. The name is in
+# the syscall table of libs 0.26.1, but no document confirmed that a rule on it
+# loads and matches, so the rule has its own file. Check it with "falco -V"
+# first. A generic event has no return value: a refused call matches too.
+#
+# Cost: close to zero. The call is rare.
+
+- required_engine_version: 0.65.0
+
+# One event per call.
+- rule: Syscadence Telemetry Landlock
+  desc: >
+    Telemetry for Syscadence. Not an alert.
+  condition: >
+    evt.type = landlock_restrict_self
+  output: >
+    Syscadence telemetry landlock | evt_type=%evt.type pid=%proc.pid pid_ts=%proc.pid.ts
+    ppid=%proc.ppid ppid_ts=%proc.ppid.ts name=%proc.name exepath=%proc.exepath
+    cmdline=%proc.cmdline uid=%user.uid user=%user.name container_id=%container.id vpid=%proc.vpid
+    pname=%proc.pname pexepath=%proc.pexepath pcmdline=%proc.pcmdline
+  priority: INFO
+  tags: [syscadence_telemetry, process]

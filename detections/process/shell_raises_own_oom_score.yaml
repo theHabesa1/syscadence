@@ -1,0 +1,35 @@
+id: d2c100b5-5ac4-40e3-ac05-c103b70b64bf
+name: Shell tags itself through oom_score_adj and runs another shell
+status: experimental
+description: >-
+  A one-shot shell changes its own oom_score_adj and then replaces itself with a second shell.
+  PentAGI tags each command of its agent like this, so that it can find and stop the command
+  later. The rule describes the action and holds when the wrapper text changes. It fires on the
+  machine that runs the agent.
+severity: medium
+attack: [T1059.004, T1609]
+tactics: [Execution]
+source: process
+match:
+  all:
+    - {field: host.os, op: eq, value: linux}
+    - {field: process.command_line, op: contains, value: /proc/self/oom_score_adj}
+    - {field: process.command_line, op: regex, value: 'exec\s+(?:\S*/)?(?:ba|da|z|k|a)?sh\s+-l?c'}
+false_positives:
+  - 'A container entry point that sets its own memory priority and then starts a shell'
+references:
+  - https://github.com/vxcontrol/pentagi/blob/bfe9bf15a5748c71d265cad6c1ef8eab293ce98b/backend/pkg/docker/flow_commands.go#L9-L24
+  - https://attack.mitre.org/techniques/T1609/
+tests:
+  - name: 'agent wrapper'
+    match: true
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c trap "" HUP; read -r adj </proc/self/oom_score_adj && echo $((adj + 1)) >/proc/self/oom_score_adj; exec sh -c "$0" id'}
+  - name: 'entry point that starts a service'
+    match: false
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c echo -500 >/proc/self/oom_score_adj; exec /usr/sbin/nginx'}
+  - name: 'monitoring reads the value'
+    match: false
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'cat', process.command_line: 'cat /proc/self/oom_score_adj'}

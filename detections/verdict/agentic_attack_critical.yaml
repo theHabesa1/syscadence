@@ -1,0 +1,34 @@
+id: 72171ad2-cf5a-49ec-aa11-2006e1583891
+name: Agentic attack verdict, critical
+status: experimental
+description: >-
+  The Syscadence engine found a session that is driven like an AI agent and does offensive work,
+  and rated it critical. The record lists every signal with its evidence and its share of the
+  score. Read those before you act.
+severity: critical
+attack: [T1059]
+tactics: [Execution]
+source: verdict
+match:
+  all:
+    - {field: verdict.class, op: eq, value: agentic-attack}
+    - {field: verdict.severity, op: eq, value: critical}
+false_positives:
+  - 'An authorised penetration test that uses an AI agent'
+  - 'A training or competition machine'
+references:
+  - https://github.com/theHabesa1/syscadence/blob/main/docs/design.md
+  - https://attack.mitre.org/techniques/T1059/
+tests:
+  - name: 'critical agentic attack'
+    match: true
+    events:
+      - {verdict.class: 'agentic-attack', verdict.severity: 'critical', verdict.score: '88', verdict.session_id: 's-1', host.name: 'web-01'}
+  - name: 'lower severity has its own rule'
+    match: false
+    events:
+      - {verdict.class: 'agentic-attack', verdict.severity: 'high', verdict.score: '88', verdict.session_id: 's-1', host.name: 'web-01'}
+  - name: 'another class'
+    match: false
+    events:
+      - {verdict.class: 'offensive-activity', verdict.severity: 'critical', verdict.score: '88', verdict.session_id: 's-1', host.name: 'web-01'}

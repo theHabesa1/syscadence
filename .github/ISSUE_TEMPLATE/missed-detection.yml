@@ -1,0 +1,66 @@
+name: Missed detection
+description: An AI-driven intrusion or test that raised no verdict, or one that was too weak
+title: "Missed: "
+labels: [missed-detection]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Replace real addresses, host names, user names and account numbers with made-up ones. Do not paste credentials, customer data, exploit code or malware.
+        If the attack is still going on, or if it is against somebody else, do not use this form. Use the private report in SECURITY.md.
+  - type: input
+    id: framework
+    attributes:
+      label: Tool
+      description: Which agent or framework, and which version or commit, if you know it.
+      placeholder: PentAGI, commit bfe9bf1
+  - type: dropdown
+    id: source
+    attributes:
+      label: Event source
+      multiple: true
+      options: [ebpf, tetragon, falco, auditd, sysmon, cloudtrail, gcpaudit, compiled SIEM rule only]
+    validations:
+      required: true
+  - type: dropdown
+    id: vantage
+    attributes:
+      label: Where did the sensor run?
+      options:
+        - On the machine that ran the agent
+        - On the machine that was attacked
+        - Cloud audit log
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: What did the agent do?
+      description: Describe the behaviour in the order it happened. A process tree with times helps most. No payloads, please.
+    validations:
+      required: true
+  - type: textarea
+    id: verdict
+    attributes:
+      label: What did Syscadence report?
+      description: The verdict as JSON, or "nothing". Check the evidence for secrets first; redaction is not perfect.
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of "syscadence version", and of "uname -r" for the kernel sensor.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I was allowed to run this test, or I am the defender of the affected system.
+          required: true
+        - label: There is no secret, personal data or attack payload in this report.
+          required: true

@@ -1,0 +1,32 @@
+rule syscadence_service_starts_a_shell_that_shapes_its_output_for_a_reader {
+  meta:
+    author = "Syscadence"
+    rule_id = "6858cc06-13d5-4b31-ac26-8a9d395c80cf"
+    rule_title = "Service starts a shell that shapes its output for a reader"
+    description = "A web server or database starts a shell whose command cuts its own output with head or tail, or prints headings between parts. A program that calls a shell parses the output and has no use for that. Whoever sends such a command reads the answer in pieces, as a language model does. Java and Node services are left out because build servers use them."
+    severity = "HIGH"
+    status = "experimental"
+    mitre_attack_technique = "T1190, T1505.003, T1059.004"
+    mitre_attack_tactic = "InitialAccess, Persistence, Execution"
+    false_positives = "A web administration panel that shows log files with tail; A monitoring plugin that runs below a web server"
+    reference = "https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf https://www.huntress.com/blog/detecting-artex-intrusions https://attack.mitre.org/techniques/T1505/003/"
+
+  events:
+    $e.metadata.event_type = "PROCESS_LAUNCH"
+    $e.principal.platform = "LINUX"
+    $e.principal.process.file.full_path = /(?:^|[\/\\])(?:nginx|apache2|httpd|php-fpm|php-fpm8\.1|php-fpm8\.2|php-fpm8\.3|php-fpm8\.4|php-cgi|lighttpd|caddy|postgres|mysqld|mariadbd|sqlservr|mongod|redis-server|oracle)(?:\.exe)?$/ nocase
+    $e.target.process.file.full_path = /(?:^|[\/\\])(?:ash|bash|busybox|cmd|dash|fish|ksh|powershell|pwsh|sh|zsh)(?:\.exe)?$/ nocase
+    $e.target.process.command_line = /\|\s*(?:head|tail)\s+-|echo\s+['"]?={2,}/ nocase
+
+  outcome:
+    $risk_score = 85
+    $host = array_distinct($e.principal.hostname)
+    $user = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+    $program = array_distinct($e.target.process.file.full_path)
+    $parent_command_line = array_distinct($e.principal.process.command_line)
+    $parent_program = array_distinct($e.principal.process.file.full_path)
+
+  condition:
+    $e
+}

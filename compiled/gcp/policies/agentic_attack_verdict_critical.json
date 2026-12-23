@@ -1,0 +1,33 @@
+{
+  "displayName": "Syscadence: Agentic attack verdict, critical",
+  "documentation": {
+    "content": "The Syscadence engine found a session that is driven like an AI agent and does offensive work, and rated it critical. The record lists every signal with its evidence and its share of the score. Read those before you act.\n\n**ATT&CK:** T1059. **Rule severity:** critical.\n\n**Known benign causes:** An authorised penetration test that uses an AI agent; A training or competition machine\n\nhttps://github.com/theHabesa1/syscadence/blob/main/docs/design.md\n\nhttps://attack.mitre.org/techniques/T1059/",
+    "mimeType": "text/markdown"
+  },
+  "userLabels": {
+    "product": "syscadence",
+    "rule_id": "72171ad2-cf5a-49ec-aa11-2006e1583891"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Agentic attack verdict, critical",
+      "conditionMatchedLog": {
+        "filter": "log_id(\"syscadence-verdicts\")\nAND jsonPayload.class=\"agentic-attack\"\nAND jsonPayload.severity=\"critical\"",
+        "labelExtractors": {
+          "class": "EXTRACT(jsonPayload.class)",
+          "host": "EXTRACT(jsonPayload.host.name)",
+          "session": "EXTRACT(jsonPayload.session_id)"
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "notificationRateLimit": {
+      "period": "300s"
+    },
+    "autoClose": "604800s"
+  },
+  "severity": "CRITICAL",
+  "enabled": false
+}

@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: One client fetches many text files with random names",
+    "leql": {
+      "statement": "where(http_method IIN [\"GET\"] AND response_status IIN [\"200\"] AND url_path = /.*_[0-9a-f]{8,32}\\.(?:txt|out|log)$/i) groupby(source_address, url_host) calculate(unique:url_path) having(unique:url_path >= 5) sort(desc) limit(100)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Landlock wrapper starts a one-shot shell",
+    "leql": {
+      "statement": "where(os_type IIN [\"linux\"] AND process.cmd_line = /.*\\s--(?:landlock|lockdown)=[a-z]+\\s.*--\\s+(?:\\S*\\/)?(?:ba|da|z)?sh\\s+-l?c\\s.*/i)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

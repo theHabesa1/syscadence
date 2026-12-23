@@ -1,0 +1,28 @@
+rule syscadence_callback_token_of_an_attack_agent_in_a_web_request {
+  meta:
+    author = "Syscadence"
+    rule_id = "fe89440e-b089-41d9-aa9e-735637be74f7"
+    rule_title = "Callback token of an attack agent in a web request"
+    description = "A request carries a token of the form \"oob_\" and 32 hexadecimal digits in its path, referrer or user agent. ARTEX puts such tokens into its payloads and waits for the target to call back with them. The callback listener is off unless the operator sets it up. Tokens in request bodies do not appear in access logs."
+    severity = "MEDIUM"
+    status = "experimental"
+    mitre_attack_technique = "T1190"
+    mitre_attack_tactic = "InitialAccess"
+    false_positives = "An application that uses the same prefix for its own identifiers; An authorised test"
+    reference = "https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/oob/oob.go#L33-L41 https://attack.mitre.org/techniques/T1190/"
+
+  events:
+    $e.metadata.event_type = "NETWORK_HTTP"
+    ((re.regex(re.capture($e.target.url, `^(?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/?#]*)?([^?#]*)`), `(?:^|[^a-z0-9])oob_[0-9a-f]{32}(?:$|[^0-9a-f])`) nocase or re.regex(re.capture($e.target.url, `^(?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/?#]*)?([^#]*)`), `(?:^|[^a-z0-9])oob_[0-9a-f]{32}(?:$|[^0-9a-f])`) nocase) or $e.network.http.referral_url = /(?:^|[^a-z0-9])oob_[0-9a-f]{32}(?:$|[^0-9a-f])/ nocase or $e.network.http.user_agent = /(?:^|[^a-z0-9])oob_[0-9a-f]{32}(?:$|[^0-9a-f])/ nocase)
+
+  outcome:
+    $risk_score = 65
+    $source_ip = array_distinct($e.principal.ip)
+    $host = array_distinct($e.target.hostname)
+    $urls = array_distinct($e.target.url)
+    $user_agents = array_distinct($e.network.http.user_agent)
+    $methods = array_distinct($e.network.http.method)
+
+  condition:
+    $e
+}

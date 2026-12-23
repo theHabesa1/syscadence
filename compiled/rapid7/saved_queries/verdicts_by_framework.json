@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Verdicts that name a framework",
+    "leql": {
+      "statement": "where(vendor = \"syscadence\" AND event_kind = \"verdict\") groupby(framework.name, host.name) calculate(count) sort(desc) limit(100, 100)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

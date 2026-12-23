@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: AWS audit or threat detection switched off",
+    "leql": {
+      "statement": "where(source_json.eventName IIN [\"StopLogging\", \"DeleteTrail\", \"DeleteEventDataStore\", \"StopEventDataStoreIngestion\", \"DeleteDetector\", \"StopMonitoringMembers\", \"StopConfigurationRecorder\", \"DeleteConfigurationRecorder\", \"DeleteFlowLogs\", \"DisableSecurityHub\"])",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

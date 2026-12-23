@@ -1,0 +1,23 @@
+title: Callback token of an attack agent in a web request
+id: fe89440e-b089-41d9-aa9e-735637be74f7
+status: experimental
+description: A request carries a token of the form "oob_" and 32 hexadecimal digits in its path, referrer or user agent. ARTEX puts such tokens into its payloads and waits for the target to call back with them. The callback listener is off unless the operator sets it up. Tokens in request bodies do not appear in access logs.
+references:
+    - https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/oob/oob.go#L33-L41
+    - https://attack.mitre.org/techniques/T1190/
+author: Syscadence contributors
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    selection:
+        - cs-uri-stem|re|i: '(?:^|[^a-z0-9])oob_[0-9a-f]{32}(?:$|[^0-9a-f])'
+        - cs-referer|re|i: '(?:^|[^a-z0-9])oob_[0-9a-f]{32}(?:$|[^0-9a-f])'
+        - cs-user-agent|re|i: '(?:^|[^a-z0-9])oob_[0-9a-f]{32}(?:$|[^0-9a-f])'
+    condition: selection
+falsepositives:
+    - An application that uses the same prefix for its own identifiers
+    - An authorised test
+level: medium

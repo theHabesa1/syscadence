@@ -1,0 +1,17 @@
+# Service breadth: one credential lists resources in many services in ten minutes.
+# A posture scanner does the same on every run. An application or a person seldom
+# does. The share of refused calls helps to tell a scanner with the right role
+# from somebody who does not know what the credential may do.
+filter eventType = "AwsApiCall" and not ispresent(userIdentity.invokedBy)
+| filter eventName like /^(List|Describe|GetCallerIdentity|GetRestApis|GetAccount)/
+| stats count(*) as calls,
+        countDistinct(eventSource) as services,
+        countDistinct(eventName) as actions,
+        count(errorCode) as errors,
+        min(eventTime) as firstSeen,
+        max(eventTime) as lastSeen,
+        latest(userAgent) as lastUserAgent
+  by userIdentity.arn, userIdentity.accessKeyId, sourceIPAddress, bin(10m)
+| filter services >= 8
+| sort services desc
+| limit 100

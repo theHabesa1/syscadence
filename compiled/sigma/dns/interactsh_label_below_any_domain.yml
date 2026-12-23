@@ -1,0 +1,22 @@
+title: Interactsh label below any domain
+id: 0f663af9-a61d-48fa-a80e-fefd3a434fe9
+status: experimental
+description: A host asks for a name with a label of 33 characters that has the structure of an Interactsh callback. Lists of public callback domains miss private servers, which ARTEX uses by design. The rule looks at the structure and works for any domain. A lookup from one of your servers means that a payload probably worked, so find out which request caused it.
+references:
+    - https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/server/dnslog.go#L238
+    - https://github.com/projectdiscovery/interactsh
+    - https://attack.mitre.org/techniques/T1190/
+author: Syscadence contributors
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: dns
+detection:
+    selection:
+        query|re|i: '(?:^|\.)[0-9a-v]{20}[ybndrfg8ejkmcpqxot1uwisza345h769]{13}\.[^.]+\.'
+    condition: selection
+falsepositives:
+    - An authorised web application test
+    - A service that builds host names of 33 characters from the same letters
+level: medium

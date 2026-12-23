@@ -1,0 +1,30 @@
+rule syscadence_strix_agent_id_in_front_of_a_shell {
+  meta:
+    author = "Syscadence"
+    rule_id = "9503d6e4-c9b9-4d95-a7d5-412ad38ec9dd"
+    rule_title = "Strix agent id in front of a shell"
+    description = "A command sets STRIX_AGENT_ID and starts a shell with it. Strix marks each command of a sub-agent like this. The match is a fixed name that anyone can change, so it finds unchanged installations only. It fires on the machine that runs the agent."
+    severity = "MEDIUM"
+    status = "experimental"
+    mitre_attack_technique = "T1059.004"
+    mitre_attack_tactic = "Execution"
+    false_positives = "An authorised test with Strix; Development of Strix itself"
+    reference = "https://github.com/usestrix/strix/blob/cd443cebc7be1518a30fdc8e0c7b17bbc0528449/strix/core/agent_processes.py#L14-L53 https://attack.mitre.org/techniques/T1059/004/"
+
+  events:
+    $e.metadata.event_type = "PROCESS_LAUNCH"
+    $e.principal.platform = "LINUX"
+    $e.target.process.command_line = /\bSTRIX_AGENT_ID=[A-Za-z0-9_-]{1,64}\s+\S*sh\s+-l?c/ nocase
+
+  outcome:
+    $risk_score = 65
+    $host = array_distinct($e.principal.hostname)
+    $user = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+    $program = array_distinct($e.target.process.file.full_path)
+    $parent_command_line = array_distinct($e.principal.process.command_line)
+    $parent_program = array_distinct($e.principal.process.file.full_path)
+
+  condition:
+    $e
+}

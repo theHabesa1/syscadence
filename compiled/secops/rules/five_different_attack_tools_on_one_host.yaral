@@ -1,0 +1,38 @@
+rule syscadence_five_different_attack_tools_on_one_host {
+  meta:
+    author = "Syscadence"
+    rule_id = "37db167b-dfee-47c5-aa05-5e971b2fd9f3"
+    rule_title = "Five different attack tools on one host"
+    description = "One Linux host starts five different offensive tools within ten minutes. The rule counts per host and not per parent process, because agents start each tool in a fresh shell, and a tool inside a script has yet another parent. It works on names, so a renamed tool is missed."
+    severity = "MEDIUM"
+    status = "experimental"
+    mitre_attack_technique = "T1046, T1595"
+    mitre_attack_tactic = "Discovery, Reconnaissance"
+    false_positives = "Penetration testers and security training machines; A build host that runs several scanners, such as trivy and gitleaks"
+    reference = "https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/agent/tool_availability.go#L20-L28 https://github.com/0x4m4/hexstrike-ai/blob/d689933ff579d839c676c82b231f8e98326c5f04/hexstrike_server.py#L9023-L9103 https://attack.mitre.org/techniques/T1046/"
+
+  events:
+    $e.metadata.event_type = "PROCESS_LAUNCH"
+    $e.principal.platform = "LINUX"
+    $e.target.process.file.full_path = /(?:^|[\/\\])(?:amass|arjun|arp-scan|assetfinder|atexec\.py|azurehound|bbot|bloodhound|bloodhound-python|certipy|certipy-ad|cewl|chisel|cloudfox|cme|commix|crackmapexec|crowbar|dalfox|dirb|dirsearch|dnscat2|dnsenum|dnsrecon|dnsx|enum4linux|enum4linux-ng|enumerate-iam|evil-winrm|feroxbuster|ffuf|fping|frpc|gau|getnpusers\.py|getuserspns\.py|ghauri|gitleaks|gobuster|gospider|gost|hakrawler|hashcat|httpx|hydra|impacket-getnpusers|impacket-getuserspns|impacket-psexec|impacket-secretsdump|impacket-smbexec|impacket-wmiexec|iodine|jaeles|john|joomscan|katana|kerbrute|kube-hunter|lazagne|ldapdomaindump|ligolo|ligolo-ng|linenum\.sh|linpeas|linpeas\.sh|linux-exploit-suggester\.sh|lse\.sh|masscan|medusa|mimikatz|msfconsole|msfrpcd|msfvenom|naabu|nbtscan|ncrack|netdiscover|netexec|nikto|nmap|nosqlmap|nuclei|nxc|onesixtyone|openvas|pacu|paramspider|patator|peirates|prowler|proxychains|proxychains4|psexec\.py|pspy|pspy64|responder|roadrecon|rubeus|rustscan|scout|scoutsuite|searchsploit|secretsdump|secretsdump\.py|sharphound|smbexec\.py|smbmap|snmpwalk|socat|sqlmap|ssh-audit|sshpass|sshuttle|sslscan|sslyze|subfinder|testssl|testssl\.sh|theharvester|tplmap|trivy|trufflehog|vshell|wafw00f|waybackurls|wfuzz|whatweb|winpeas|winpeas|wisp|wmiexec\.py|wpscan|xsstrike|ysoserial|zap|zap\.sh|zmap)(?:\.exe)?$/ nocase
+    $v_host_name = $e.principal.hostname
+    $v_process_name = re.capture($e.target.process.file.full_path, `([^/\\]+?)(?:\.[eE][xX][eE])?$`)
+    $v_process_name != ""
+
+  match:
+    $v_host_name over 10m
+
+  outcome:
+    $risk_score = max(65)
+    $event_count = count_distinct($e.metadata.id)
+    $distinct_count = count_distinct($v_process_name)
+    $host = array_distinct($e.principal.hostname)
+    $user = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+    $program = array_distinct($e.target.process.file.full_path)
+    $parent_command_line = array_distinct($e.principal.process.command_line)
+    $parent_program = array_distinct($e.principal.process.file.full_path)
+
+  condition:
+    $e and $distinct_count >= 5
+}

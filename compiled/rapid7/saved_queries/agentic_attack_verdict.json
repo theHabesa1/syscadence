@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Agentic attack verdict",
+    "leql": {
+      "statement": "where(vendor = \"syscadence\" AND event_kind = \"verdict\" AND class IIN [\"agentic-attack\"] AND severity NOT IIN [\"critical\"])",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Shell tags itself through oom_score_adj and runs another shell",
+    "leql": {
+      "statement": "where(os_type IIN [\"linux\"] AND process.cmd_line ICONTAINS \"/proc/self/oom_score_adj\" AND process.cmd_line = /.*exec\\s+(?:\\S*\\/)?(?:ba|da|z|k|a)?sh\\s+-l?c.*/i)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

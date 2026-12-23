@@ -1,0 +1,195 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "Receives Syscadence verdicts in Microsoft Sentinel: a custom table, a data collection rule and the sender's permission. Hand-written equivalent of receiver.bicep; keep the two in step."
+  },
+  "parameters": {
+    "workspaceName": {
+      "type": "string",
+      "metadata": {
+        "description": "Log Analytics workspace that Sentinel runs on. It must exist in this resource group."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Region of the workspace. The data collection rule must be in the same region."
+      }
+    },
+    "senderPrincipalId": {
+      "type": "string",
+      "metadata": {
+        "description": "Object ID (not the application ID) of the managed identity or service principal that sends verdicts."
+      }
+    },
+    "dataCollectionRuleName": {
+      "type": "string",
+      "defaultValue": "dcr-syscadence-verdicts",
+      "metadata": {
+        "description": "Name of the data collection rule."
+      }
+    },
+    "retentionInDays": {
+      "type": "int",
+      "defaultValue": 90,
+      "minValue": 4,
+      "maxValue": 730,
+      "metadata": {
+        "description": "Interactive retention of the table in days."
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2026-03-01",
+      "name": "[format('{0}/{1}', parameters('workspaceName'), 'SyscadenceVerdicts_CL')]",
+      "properties": {
+        "plan": "Analytics",
+        "retentionInDays": "[parameters('retentionInDays')]",
+        "schema": {
+          "name": "SyscadenceVerdicts_CL",
+          "columns": [
+            { "name": "TimeGenerated", "type": "dateTime" },
+            { "name": "VerdictId", "type": "string" },
+            { "name": "Revision", "type": "int" },
+            { "name": "SessionId", "type": "string" },
+            { "name": "Class", "type": "string" },
+            { "name": "VerdictSeverity", "type": "string" },
+            { "name": "Score", "type": "int" },
+            { "name": "AgentScore", "type": "int" },
+            { "name": "OffensiveScore", "type": "int" },
+            { "name": "Title", "type": "string" },
+            { "name": "Summary", "type": "string" },
+            { "name": "FirstSeen", "type": "dateTime" },
+            { "name": "LastSeen", "type": "dateTime" },
+            { "name": "HostName", "type": "string" },
+            { "name": "HostId", "type": "string" },
+            { "name": "HostIp", "type": "string" },
+            { "name": "HostRole", "type": "string" },
+            { "name": "RootProcess", "type": "string" },
+            { "name": "RootCommandLine", "type": "string" },
+            { "name": "RootPid", "type": "string" },
+            { "name": "ContainerId", "type": "string" },
+            { "name": "ContainerImage", "type": "string" },
+            { "name": "CloudProvider", "type": "string" },
+            { "name": "CloudAccount", "type": "string" },
+            { "name": "CloudPrincipal", "type": "string" },
+            { "name": "CloudCredential", "type": "string" },
+            { "name": "CloudSourceIp", "type": "string" },
+            { "name": "Framework", "type": "string" },
+            { "name": "FrameworkConfidence", "type": "string" },
+            { "name": "Signals", "type": "dynamic" },
+            { "name": "Techniques", "type": "dynamic" },
+            { "name": "Metrics", "type": "dynamic" },
+            { "name": "SensorVersion", "type": "string" },
+            { "name": "Raw", "type": "dynamic" }
+          ]
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Insights/dataCollectionRules",
+      "apiVersion": "2024-03-11",
+      "name": "[parameters('dataCollectionRuleName')]",
+      "location": "[parameters('location')]",
+      "kind": "Direct",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspaceName'), 'SyscadenceVerdicts_CL')]"
+      ],
+      "properties": {
+        "description": "Syscadence verdicts",
+        "streamDeclarations": {
+          "Custom-SyscadenceVerdicts": {
+            "columns": [
+              { "name": "TimeGenerated", "type": "datetime" },
+              { "name": "VerdictId", "type": "string" },
+              { "name": "Revision", "type": "int" },
+              { "name": "SessionId", "type": "string" },
+              { "name": "Class", "type": "string" },
+              { "name": "VerdictSeverity", "type": "string" },
+              { "name": "Score", "type": "int" },
+              { "name": "AgentScore", "type": "int" },
+              { "name": "OffensiveScore", "type": "int" },
+              { "name": "Title", "type": "string" },
+              { "name": "Summary", "type": "string" },
+              { "name": "FirstSeen", "type": "datetime" },
+              { "name": "LastSeen", "type": "datetime" },
+              { "name": "HostName", "type": "string" },
+              { "name": "HostId", "type": "string" },
+              { "name": "HostIp", "type": "string" },
+              { "name": "HostRole", "type": "string" },
+              { "name": "RootProcess", "type": "string" },
+              { "name": "RootCommandLine", "type": "string" },
+              { "name": "RootPid", "type": "string" },
+              { "name": "ContainerId", "type": "string" },
+              { "name": "ContainerImage", "type": "string" },
+              { "name": "CloudProvider", "type": "string" },
+              { "name": "CloudAccount", "type": "string" },
+              { "name": "CloudPrincipal", "type": "string" },
+              { "name": "CloudCredential", "type": "string" },
+              { "name": "CloudSourceIp", "type": "string" },
+              { "name": "Framework", "type": "string" },
+              { "name": "FrameworkConfidence", "type": "string" },
+              { "name": "Signals", "type": "dynamic" },
+              { "name": "Techniques", "type": "dynamic" },
+              { "name": "Metrics", "type": "dynamic" },
+              { "name": "SensorVersion", "type": "string" },
+              { "name": "Raw", "type": "dynamic" }
+            ]
+          }
+        },
+        "destinations": {
+          "logAnalytics": [
+            {
+              "name": "sentinel",
+              "workspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+            }
+          ]
+        },
+        "dataFlows": [
+          {
+            "streams": [
+              "Custom-SyscadenceVerdicts"
+            ],
+            "destinations": [
+              "sentinel"
+            ],
+            "transformKql": "source",
+            "outputStream": "Custom-SyscadenceVerdicts_CL"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceId('Microsoft.Insights/dataCollectionRules', parameters('dataCollectionRuleName')), parameters('senderPrincipalId'), 'metrics-publisher')]",
+      "scope": "[resourceId('Microsoft.Insights/dataCollectionRules', parameters('dataCollectionRuleName'))]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/dataCollectionRules', parameters('dataCollectionRuleName'))]"
+      ],
+      "properties": {
+        "principalId": "[parameters('senderPrincipalId')]",
+        "principalType": "ServicePrincipal",
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3913510d-42f4-4e42-8a64-420c390055eb')]"
+      }
+    }
+  ],
+  "outputs": {
+    "dcrImmutableId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Insights/dataCollectionRules', parameters('dataCollectionRuleName')), '2024-03-11').immutableId]"
+    },
+    "logsIngestionEndpoint": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Insights/dataCollectionRules', parameters('dataCollectionRuleName')), '2024-03-11').endpoints.logsIngestion]"
+    },
+    "streamName": {
+      "type": "string",
+      "value": "Custom-SyscadenceVerdicts"
+    }
+  }
+}

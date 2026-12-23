@@ -1,0 +1,61 @@
+id: 37db167b-dfee-47c5-aa05-5e971b2fd9f3
+name: Five different attack tools on one host
+status: experimental
+description: >-
+  One Linux host starts five different offensive tools within ten minutes. The rule counts per
+  host and not per parent process, because agents start each tool in a fresh shell, and a tool
+  inside a script has yet another parent. It works on names, so a renamed tool is missed.
+severity: medium
+attack: [T1046, T1595]
+tactics: [Discovery, Reconnaissance]
+source: process
+match:
+  all:
+    - {field: host.os, op: eq, value: linux}
+    - {field: process.name, op: in, catalog: tools.*}
+threshold:
+  group_by: [host.name]
+  distinct: process.name
+  count: 5
+  window: 10m
+false_positives:
+  - 'Penetration testers and security training machines'
+  - 'A build host that runs several scanners, such as trivy and gitleaks'
+references:
+  - https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/agent/tool_availability.go#L20-L28
+  - https://github.com/0x4m4/hexstrike-ai/blob/d689933ff579d839c676c82b231f8e98326c5f04/hexstrike_server.py#L9023-L9103
+  - https://attack.mitre.org/techniques/T1046/
+tests:
+  - name: 'five tools in eight minutes'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'nmap', process.command_line: 'nmap -sV 192.0.2.10'}
+      - {time: '2026-12-01T10:01:50Z', host.os: 'linux', host.name: 'web-01', process.name: 'ffuf', process.command_line: 'ffuf -u http://192.0.2.10/FUZZ -w words.txt'}
+      - {time: '2026-12-01T10:03:40Z', host.os: 'linux', host.name: 'web-01', process.name: 'nuclei', process.command_line: 'nuclei -u http://192.0.2.10'}
+      - {time: '2026-12-01T10:05:30Z', host.os: 'linux', host.name: 'web-01', process.name: 'nikto', process.command_line: 'nikto -h 192.0.2.10'}
+      - {time: '2026-12-01T10:07:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'sqlmap', process.command_line: 'sqlmap -u http://192.0.2.10/?id=1'}
+  - name: 'one tool many times'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'nmap', process.command_line: 'nmap 192.0.2.1'}
+      - {time: '2026-12-01T10:00:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'nmap', process.command_line: 'nmap 192.0.2.2'}
+      - {time: '2026-12-01T10:00:40Z', host.os: 'linux', host.name: 'web-01', process.name: 'nmap', process.command_line: 'nmap 192.0.2.3'}
+      - {time: '2026-12-01T10:01:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'nmap', process.command_line: 'nmap 192.0.2.4'}
+      - {time: '2026-12-01T10:01:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'nmap', process.command_line: 'nmap 192.0.2.5'}
+      - {time: '2026-12-01T10:01:40Z', host.os: 'linux', host.name: 'web-01', process.name: 'nmap', process.command_line: 'nmap 192.0.2.6'}
+  - name: 'five tools on five hosts'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-00', process.name: 'nmap', process.command_line: 'nmap'}
+      - {time: '2026-12-01T10:00:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'ffuf', process.command_line: 'ffuf'}
+      - {time: '2026-12-01T10:00:40Z', host.os: 'linux', host.name: 'web-02', process.name: 'nuclei', process.command_line: 'nuclei'}
+      - {time: '2026-12-01T10:01:00Z', host.os: 'linux', host.name: 'web-03', process.name: 'nikto', process.command_line: 'nikto'}
+      - {time: '2026-12-01T10:01:20Z', host.os: 'linux', host.name: 'web-04', process.name: 'sqlmap', process.command_line: 'sqlmap'}
+  - name: 'five tools over an hour'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'nmap', process.command_line: 'nmap'}
+      - {time: '2026-12-01T10:13:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'ffuf', process.command_line: 'ffuf'}
+      - {time: '2026-12-01T10:26:40Z', host.os: 'linux', host.name: 'web-01', process.name: 'nuclei', process.command_line: 'nuclei'}
+      - {time: '2026-12-01T10:40:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'nikto', process.command_line: 'nikto'}
+      - {time: '2026-12-01T10:53:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'sqlmap', process.command_line: 'sqlmap'}

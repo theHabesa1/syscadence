@@ -1,0 +1,75 @@
+# Small process facts that exec and exit events do not carry.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: "syscadence-process"
+spec:
+  kprobes:
+  # Why: tells which processes left the session of their parent. Lineage does not
+  # depend on it. The decoder writes the result into the "sid" field of later
+  # events.
+  # Cost: low. Daemons and job runners call it once per start.
+  - call: "sys_setsid"
+    syscall: true
+    return: true
+    returnArg:
+      index: 0
+      type: "int"
+  # Why: offense.setuid_shell. Someone sets the setuid bit on a copied shell.
+  # Hook: the LSM check behind chmod, fchmod and fchmodat, so all three are seen
+  # with a resolved path. It exists when CONFIG_SECURITY_PATH is set, which
+  # AppArmor and Landlock both need.
+  # Cost: close to zero. The filter keeps only modes with 04000 (2048), which
+  # package managers set during installs.
+  # "chmod" of an unchanged mode is reported too.
+  - call: "security_path_chmod"
+    syscall: false
+    args:
+    - index: 0
+      type: "path"
+    - index: 1
+      type: "int"
+      label: "mode"
+    selectors:
+    - matchArgs:
+      - index: 1
+        operator: "Mask"
+        values:
+        - "2048"
+  # Why: agent.proc_sweep and timeouts. An agent that cleans up sends TERM and
+  # then KILL.
+  # Hook: the LSM check for signals sent by a process. It gives the target as a
+  # kernel object, so the PID is the host PID even when the sender is in a
+  # container. The kill(2) argument would be the PID inside the container.
+  # Cost: low. The filter keeps only signals 9 and 15.
+  - call: "security_task_kill"
+    syscall: false
+    args:
+    - index: 0
+      type: "int"
+      resolve: "tgid"
+      label: "target"
+    - index: 2
+      type: "int"
+      label: "sig"
+    selectors:
+    - matchArgs:
+      - index: 2
+        operator: "Equal"
+        values:
+        - "9"
+        - "15"
+  tracepoints:
+  # Why: agent.oom_tag. PentAGI marks its shells by raising oom_score_adj by one.
+  # Fields 0 to 3 are common to all tracepoints. Then follow pid (4), comm (5)
+  # and oom_score_adj (6). The event has the new value only, not the old one.
+  # Cost: low. Container runtimes and systemd write it at each start.
+  - subsystem: "oom"
+    event: "oom_score_adj_update"
+    args:
+    - index: 4
+      type: "int32"
+      label: "pid"
+    - index: 6
+      type: "int16"
+      label: "oom_score_adj"

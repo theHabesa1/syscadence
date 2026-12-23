@@ -1,0 +1,13 @@
+# Changes that blind the monitoring: trail, GuardDuty, Config, Security Hub, flow
+# logs, log groups, alarms and EventBridge rules. Refused attempts are included.
+# The trail that feeds this log group stops writing after StopLogging, so an empty
+# result for the last hours can be a finding too.
+fields eventTime, eventSource, eventName, errorCode, userIdentity.arn, userIdentity.accessKeyId, sourceIPAddress, userAgent
+| filter not ispresent(userIdentity.invokedBy)
+| filter eventName in ["StopLogging", "DeleteTrail", "UpdateTrail", "PutEventSelectors", "DeleteDetector", "UpdateDetector",
+    "DisassociateFromMasterAccount", "DisassociateFromAdministratorAccount", "StopMonitoringMembers", "StopConfigurationRecorder",
+    "DeleteConfigurationRecorder", "DeleteDeliveryChannel", "DisableSecurityHub", "DisableMacie", "DeleteFlowLogs",
+    "DeleteLogGroup", "DeleteLogStream", "DisableAlarmActions", "DeleteAlarms", "DisableRule", "DeleteRule", "RemoveTargets",
+    "DeleteModelInvocationLoggingConfiguration"]
+| sort eventTime desc
+| limit 200

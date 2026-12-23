@@ -1,0 +1,31 @@
+rule syscadence_shell_tags_itself_through_oom_score_adj_and_runs_another_shell {
+  meta:
+    author = "Syscadence"
+    rule_id = "d2c100b5-5ac4-40e3-ac05-c103b70b64bf"
+    rule_title = "Shell tags itself through oom_score_adj and runs another shell"
+    description = "A one-shot shell changes its own oom_score_adj and then replaces itself with a second shell. PentAGI tags each command of its agent like this, so that it can find and stop the command later. The rule describes the action and holds when the wrapper text changes. It fires on the machine that runs the agent."
+    severity = "MEDIUM"
+    status = "experimental"
+    mitre_attack_technique = "T1059.004, T1609"
+    mitre_attack_tactic = "Execution"
+    false_positives = "A container entry point that sets its own memory priority and then starts a shell"
+    reference = "https://github.com/vxcontrol/pentagi/blob/bfe9bf15a5748c71d265cad6c1ef8eab293ce98b/backend/pkg/docker/flow_commands.go#L9-L24 https://attack.mitre.org/techniques/T1609/"
+
+  events:
+    $e.metadata.event_type = "PROCESS_LAUNCH"
+    $e.principal.platform = "LINUX"
+    $e.target.process.command_line = /\/proc\/self\/oom_score_adj/ nocase
+    $e.target.process.command_line = /exec\s+(?:\S*\/)?(?:ba|da|z|k|a)?sh\s+-l?c/ nocase
+
+  outcome:
+    $risk_score = 65
+    $host = array_distinct($e.principal.hostname)
+    $user = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+    $program = array_distinct($e.target.process.file.full_path)
+    $parent_command_line = array_distinct($e.principal.process.command_line)
+    $parent_program = array_distinct($e.principal.process.file.full_path)
+
+  condition:
+    $e
+}

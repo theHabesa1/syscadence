@@ -1,0 +1,30 @@
+id: 9503d6e4-c9b9-4d95-a7d5-412ad38ec9dd
+name: Strix agent id in front of a shell
+status: experimental
+description: >-
+  A command sets STRIX_AGENT_ID and starts a shell with it. Strix marks each command of a
+  sub-agent like this. The match is a fixed name that anyone can change, so it finds unchanged
+  installations only. It fires on the machine that runs the agent.
+severity: medium
+attack: [T1059.004]
+tactics: [Execution]
+source: process
+match:
+  all:
+    - {field: host.os, op: eq, value: linux}
+    - {field: process.command_line, op: regex, value: '\bSTRIX_AGENT_ID=[A-Za-z0-9_-]{1,64}\s+\S*sh\s+-l?c'}
+false_positives:
+  - 'An authorised test with Strix'
+  - 'Development of Strix itself'
+references:
+  - https://github.com/usestrix/strix/blob/cd443cebc7be1518a30fdc8e0c7b17bbc0528449/strix/core/agent_processes.py#L14-L53
+  - https://attack.mitre.org/techniques/T1059/004/
+tests:
+  - name: 'tagged command'
+    match: true
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c exec env STRIX_AGENT_ID=0a1b2c3d bash -lc id'}
+  - name: 'search for the name'
+    match: false
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'grep', process.command_line: 'grep -r STRIX_AGENT_ID= /opt/src'}

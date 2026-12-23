@@ -1,0 +1,22 @@
+let Window = 10m;
+let Hits = materialize(
+    AWSCloudTrail
+    | where ErrorCode in~ ("AccessDenied", "Client.UnauthorizedOperation")
+    | project EventTime = TimeGenerated, IngestedAt = ingestion_time(), UserIdentityAccessKeyId, SourceIpAddress, UserIdentityArn, UserIdentityAccountId, UserAgent, Value = tostring(EventName)
+    | where isnotempty(UserIdentityAccessKeyId) and isnotempty(SourceIpAddress) and isnotempty(Value)
+);
+let Reached = Hits
+    | sort by UserIdentityAccessKeyId asc, SourceIpAddress asc, Value asc, EventTime asc
+    | extend Again = iff(UserIdentityAccessKeyId == next(UserIdentityAccessKeyId) and SourceIpAddress == next(SourceIpAddress) and Value == next(Value), next(EventTime), datetime(null))
+    | extend Gone = iff(isnotnull(Again) and Again <= EventTime + Window, Again, EventTime + Window + 1tick)
+    | mv-expand Step = pack_array(1, -1) to typeof(int)
+    | project UserIdentityAccessKeyId, SourceIpAddress, At = iff(Step == 1, EventTime, Gone), Step
+    | sort by UserIdentityAccessKeyId asc, SourceIpAddress asc, At asc, Step asc
+    | extend InWindow = row_cumsum(Step, UserIdentityAccessKeyId != prev(UserIdentityAccessKeyId) or SourceIpAddress != prev(SourceIpAddress))
+    | where InWindow >= 8
+    | summarize DistinctCount = max(InWindow) by UserIdentityAccessKeyId, SourceIpAddress;
+Hits
+| join kind=inner Reached on UserIdentityAccessKeyId, SourceIpAddress
+| summarize FirstSeen = min(EventTime), LastSeen = max(EventTime), NewestArrival = max(IngestedAt), Events = count(), Values = make_set(Value, 25), arg_max(EventTime, UserIdentityArn, UserIdentityAccountId, UserAgent) by UserIdentityAccessKeyId, SourceIpAddress, DistinctCount
+| where NewestArrival > ago(5m)
+| project-away NewestArrival, EventTime

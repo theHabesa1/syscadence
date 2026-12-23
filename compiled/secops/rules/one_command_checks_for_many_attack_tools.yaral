@@ -1,0 +1,31 @@
+rule syscadence_one_command_checks_for_many_attack_tools {
+  meta:
+    author = "Syscadence"
+    rule_id = "6f55c876-e363-4b8e-a994-5555b23c66e0"
+    rule_title = "One command checks for many attack tools"
+    description = "One shell command names five or more attack tools in a row and looks each of them up. ARTEX asks its sandbox for 33 tools in this way before it plans a task. Because \"command -v\" is a shell builtin, this gives one process and not a burst."
+    severity = "MEDIUM"
+    status = "experimental"
+    mitre_attack_technique = "T1518"
+    mitre_attack_tactic = "Discovery"
+    false_positives = "Setup scripts for a penetration testing machine; Container images that check their own tool set"
+    reference = "https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/agent/tool_availability.go#L143-L171 https://attack.mitre.org/techniques/T1518/"
+
+  events:
+    $e.metadata.event_type = "PROCESS_LAUNCH"
+    $e.principal.platform = "LINUX"
+    $e.target.process.command_line = /(?:\b(?:nmap|nuclei|httpx|subfinder|katana|ffuf|dalfox|sqlmap|hydra|ncrack|john|hashcat|nikto|gobuster|feroxbuster|dirb|wfuzz|wpscan|masscan|amass|medusa|dnsrecon|msfconsole|searchsploit|netexec|crackmapexec|rustscan|whatweb|commix)\b[\s,;'"]+){5}/ nocase
+    $e.target.process.command_line = /(?:command -v|which |type -p)/ nocase
+
+  outcome:
+    $risk_score = 65
+    $host = array_distinct($e.principal.hostname)
+    $user = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+    $program = array_distinct($e.target.process.file.full_path)
+    $parent_command_line = array_distinct($e.principal.process.command_line)
+    $parent_program = array_distinct($e.principal.process.file.full_path)
+
+  condition:
+    $e
+}

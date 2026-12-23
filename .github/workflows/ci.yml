@@ -1,0 +1,329 @@
+# Every check is a job of its own, so that a red cross names what is wrong. The
+# kernel programs have their own workflow, kernel.yml.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Once a week, to notice new vulnerabilities and changes in the validators.
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # --- Go -------------------------------------------------------------------
+  lint:
+    name: gofmt and vet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with: {go-version: stable}
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Run gofmt -w on these files:"
+            echo "$unformatted"
+            exit 1
+          fi
+      - run: go vet ./...
+      - name: go.mod is tidy
+        run: go mod tidy -diff
+      - name: vet for the platforms without a sensor
+        run: |
+          GOOS=windows go vet ./...
+          GOOS=darwin go vet ./...
+
+  test-linux:
+    name: race tests, Go ${{ matrix.go }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest version that go.mod allows, and the current one.
+        go: ["1.25.x", stable]
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+      - run: go test -race ./...
+
+  test-other:
+    name: tests on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with: {go-version: stable}
+      - run: go test ./...
+
+  correlator:
+    name: AWS correlator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: deploy/aws/correlator
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache-dependency-path: deploy/aws/correlator/go.sum
+      - run: go vet ./...
+      - run: go test -race ./...
+      - name: Build as the Lambda needs it
+        run: GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bootstrap" .
+
+  govulncheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with: {go-version: stable}
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+        working-directory: deploy/aws/correlator
+
+  # --- detections -----------------------------------------------------------
+  generated:
+    name: generated rules are current
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with: {go-version: stable}
+      - name: Rule files pass their own tests
+        run: go run ./cmd/syscadence validate
+      - name: Compile again and compare
+        run: |
+          go run ./cmd/syscadence compile --target all --out compiled --coverage docs/coverage.md
+          # Staging first makes new files count as a difference too.
+          git add -A compiled docs/coverage.md
+          git diff --cached --exit-code || {
+            echo "::error::Run 'make compile' and commit the result."
+            exit 1
+          }
+
+  evaluation:
+    name: hits and false alarms on the test corpus
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with: {go-version: stable}
+      - run: go run ./cmd/syscadence eval
+
+  sigma:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: pipx install sigma-cli==4.2.0
+      - run: sigma check compiled/sigma
+
+  # --- sensors --------------------------------------------------------------
+  falco:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - name: Rules load without a warning
+        run: |
+          docker run --rm -v "$PWD/deploy/falco:/r:ro" falcosecurity/falco:0.45.2 \
+            falco -V /r/syscadence_rules.yaml | tee "$RUNNER_TEMP/falco.txt"
+          # Falco accepts files with warnings, and such a rule may never match.
+          if grep -qi 'warning' "$RUNNER_TEMP/falco.txt"; then exit 1; fi
+      # deploy/falco/README.md calls this file optional, because it needs an event
+      # that not every version of Falco knows.
+      - name: Optional Landlock rule
+        continue-on-error: true
+        run: |
+          docker run --rm -v "$PWD/deploy/falco:/r:ro" falcosecurity/falco:0.45.2 \
+            falco -V /r/syscadence_landlock_rules.yaml
+
+  tetragon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CRD: https://raw.githubusercontent.com/cilium/tetragon/v1.8.0/pkg/k8s/apis/cilium.io/client/crds/v1alpha1/cilium.io_tracingpolicies.yaml
+      CRD_SHA256: d99daa68c99faeab6a32ea843ab9a381ea2f63666b26e265bf048ac0ab617869
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - name: Start an API server
+        run: kind create cluster --wait 120s
+      - name: Install the definition of TracingPolicy
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/crd.yaml" "$CRD"
+          echo "$CRD_SHA256  $RUNNER_TEMP/crd.yaml" | sha256sum --check
+          kubectl create -f "$RUNNER_TEMP/crd.yaml"
+          kubectl wait --for=condition=Established crd/tracingpolicies.cilium.io --timeout=60s
+      # This checks the form of the policies. It does not load them into a kernel.
+      - name: Check the policies against it
+        run: |
+          for policy in deploy/tetragon/syscadence-*.yaml; do
+            kubectl create --dry-run=server --validate=strict -f "$policy"
+          done
+
+  sysmon:
+    name: Sysmon XML
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxml2-utils
+      - run: git ls-files -z '*.xml' | xargs -0 --no-run-if-empty xmllint --noout
+
+  # --- deployment files -----------------------------------------------------
+  cloudformation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: pipx install cfn-lint==1.64.0
+      - run: cfn-lint deploy/aws/template.yaml deploy/aws/forwarder.yaml
+
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: hashicorp/setup-terraform@v4
+        with: {terraform_wrapper: false}
+      - run: terraform fmt -check -diff -recursive deploy
+      - name: validate
+        run: |
+          failed=0
+          while read -r dir; do
+            echo "::group::$dir"
+            { terraform -chdir="$dir" init -backend=false -input=false &&
+              terraform -chdir="$dir" validate; } || failed=1
+            echo "::endgroup::"
+          done < <(git ls-files 'deploy/*.tf' 'compiled/*.tf' | xargs -r -n1 dirname | sort -u)
+          exit "$failed"
+
+  bicep:
+    name: Bicep and ARM templates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: bicep build deploy/sentinel/receiver.bicep --stdout > /dev/null
+      - name: JSON files are well formed
+        run: git ls-files -z 'deploy/*.json' 'compiled/*.json' | xargs -0 --no-run-if-empty -n1 jq empty
+
+  kubernetes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: kind create cluster --wait 120s
+      # The pods are not started: the image does not exist yet for a pull request.
+      - name: Ask the API server to check every field
+        run: |
+          kubectl create -f deploy/kubernetes/namespace.yaml
+          kubectl apply -k deploy/kubernetes --dry-run=server --validate=strict
+
+  systemd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with: {go-version: stable}
+      - name: Install the program and the user, as the unit names them
+        run: |
+          go build -o "$RUNNER_TEMP/syscadence" ./cmd/syscadence
+          sudo install -m 0755 "$RUNNER_TEMP/syscadence" /usr/bin/syscadence
+          sudo install -m 0644 deploy/systemd/syscadence.sysusers.conf /usr/lib/sysusers.d/syscadence.conf
+          sudo systemd-sysusers
+      - run: systemd-analyze verify --man=no --recursive-errors=no deploy/systemd/syscadence.service
+      - name: Show how exposed the service is
+        run: systemd-analyze security --offline=true deploy/systemd/syscadence.service
+      - name: The rotation file is valid
+        run: |
+          sudo install -m 0644 -o root -g root deploy/systemd/syscadence.logrotate /etc/logrotate.d/syscadence
+          sudo logrotate --debug /etc/logrotate.d/syscadence
+
+  image:
+    name: container image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: docker build -f deploy/docker/Dockerfile --build-arg VERSION=ci -t syscadence:ci .
+      - name: It starts without root, network or capabilities
+        run: |
+          test "$(docker image inspect -f '{{.Config.User}}' syscadence:ci)" = 65532:65532
+          docker run --rm --network none --read-only --cap-drop ALL syscadence:ci version
+
+  scripts:
+    name: shell and PowerShell scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: git ls-files -z '*.sh' | xargs -0 --no-run-if-empty shellcheck
+      - name: PowerShell files parse
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($file in git ls-files '*.ps1') {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$null, [ref]$errors)
+            foreach ($e in $errors) { Write-Output "::error file=$file,line=$($e.Extent.StartLineNumber)::$($e.Message)"; $failed = $true }
+          }
+          if ($failed) { exit 1 }
+
+  workflows:
+    name: workflow files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with: {go-version: stable}
+      - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12

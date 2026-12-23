@@ -1,0 +1,46 @@
+// Burst then think: programs start in quick bursts, with pauses as long as a
+// model needs to answer. Looks at Defender for Endpoint process starts.
+//
+// This is a hunt, not an alert. Build tools, configuration management and
+// monitoring agents can have the same rhythm, and an operator can hide it with
+// added sleeps. The thresholds are starting points and were not measured on
+// real data. Raise MinLaunches first if the result is too long.
+//
+// Defender may leave out some process starts, which makes gaps longer than they
+// were. Whether InitiatingProcessParentCreationTime is filled for Linux devices
+// was not confirmed; if it is empty, reused process IDs may be merged.
+let BurstMs = 1500;
+let ThinkMinMs = 3000;
+let ThinkMaxMs = 90000;
+let MinLaunches = 20;
+let Shells = dynamic(["sh", "bash", "dash", "zsh", "ash", "cmd.exe", "powershell.exe", "pwsh.exe", "pwsh"]);
+DeviceProcessEvents
+| where TimeGenerated > ago(1d) and ActionType == "ProcessCreated"
+| where FileName !in~ (Shells)
+// An agent starts a new shell for each command. Step over that shell, so that
+// all commands share the process that controls them.
+| extend ViaShell = InitiatingProcessFileName in~ (Shells)
+| extend DriverId = iff(ViaShell, InitiatingProcessParentId, InitiatingProcessId),
+         DriverStart = iff(ViaShell, InitiatingProcessParentCreationTime, InitiatingProcessCreationTime),
+         Driver = iff(ViaShell, InitiatingProcessParentFileName, InitiatingProcessFileName)
+| project TimeGenerated, DeviceId, DeviceName, AccountName, DriverId, DriverStart, Driver, FileName, ProcessCommandLine
+| sort by DeviceId asc, DriverId asc, DriverStart asc, TimeGenerated asc
+| extend GapMs = iff(DeviceId == prev(DeviceId) and DriverId == prev(DriverId) and Driver == prev(Driver),
+    datetime_diff("millisecond", TimeGenerated, prev(TimeGenerated)), long(null))
+| summarize
+    FirstSeen = min(TimeGenerated),
+    LastSeen = max(TimeGenerated),
+    Launches = count(),
+    Programs = dcount(FileName),
+    ProgramSet = make_set(FileName, 30),
+    BurstGaps = countif(GapMs <= BurstMs),
+    ThinkGaps = countif(GapMs between (ThinkMinMs .. ThinkMaxMs)),
+    Gaps = countif(isnotnull(GapMs)),
+    P50GapMs = percentile(GapMs, 50),
+    P95GapMs = percentile(GapMs, 95),
+    Commands = make_set(ProcessCommandLine, 10)
+    by DeviceId, DeviceName, AccountName, DriverId, DriverStart, Driver
+| where Launches >= MinLaunches and Programs >= 5 and BurstGaps >= 5 and ThinkGaps >= 5
+| extend TwoModeShare = round(todouble(BurstGaps + ThinkGaps) / Gaps, 2)
+| where TwoModeShare >= 0.8
+| sort by ThinkGaps desc

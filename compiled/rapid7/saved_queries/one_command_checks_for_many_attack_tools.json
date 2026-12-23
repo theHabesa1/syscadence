@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: One command checks for many attack tools",
+    "leql": {
+      "statement": "where(os_type IIN [\"linux\"] AND process.cmd_line = /.*(?:\\b(?:nmap|nuclei|httpx|subfinder|katana|ffuf|dalfox|sqlmap|hydra|ncrack|john|hashcat|nikto|gobuster|feroxbuster|dirb|wfuzz|wpscan|masscan|amass|medusa|dnsrecon|msfconsole|searchsploit|netexec|crackmapexec|rustscan|whatweb|commix)\\b[\\s,;'\"]+){5}.*/i AND process.cmd_line ICONTAINS-ANY [\"command -v\", \"which \", \"type -p\"])",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

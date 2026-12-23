@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Shell copied or changed to run as its owner",
+    "leql": {
+      "statement": "where(os_type IIN [\"linux\"] AND ((process.cmd_line = /.*\\bcp\\s+(?:-\\S+\\s+)*(?:\\/usr)?\\/bin\\/(?:ba|da|z|k)?sh\\s+\\S.*/i AND process.cmd_line = /.*\\bchmod\\s+(?:-\\S+\\s+)*(?:[ugoa]*\\+[rwx]*s|[0-7]?[4-7][0-7]{3})\\s.*/i) OR process.cmd_line = /.*\\bchmod\\s+(?:-\\S+\\s+)*(?:[ugoa]*\\+[rwx]*s|[0-7]?[4-7][0-7]{3})\\s+(?:\\/usr)?\\/bin\\/(?:ba|da|z|k)?sh\\b.*/i OR process.cmd_line = /.*\\binstall\\s.*(?:-m\\s*|--mode=)[0-7]?[4-7][0-7]{3}\\s.*\\/bin\\/(?:ba|da|z|k)?sh\\s.*/i))",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

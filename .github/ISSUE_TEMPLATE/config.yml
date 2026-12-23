@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Vulnerability in Syscadence
+    url: https://github.com/theHabesa1/syscadence/security
+    about: Report it in private. SECURITY.md explains how.

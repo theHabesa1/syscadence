@@ -1,0 +1,23 @@
+Syscadence
+Copyright 2026 The Syscadence Authors
+
+This product is licensed under the Apache License, Version 2.0. See LICENSE.
+
+One part has another licence. The kernel programs in bpf/ (the files
+syscadence.bpf.c, records.h and kernel_types.h) are licensed under
+GPL-2.0-only OR BSD-2-Clause, as the SPDX line in each file says. The Linux
+kernel offers some of the helper functions they use only to programs under a
+GPL-compatible licence. The compiled objects in internal/sensor/objects/ come
+from these files. They are loaded into the kernel at run time and exchange data
+with the rest of the program through BPF maps.
+
+This product contains indicators from
+ThreatDefence/agentic-attack-detections, Copyright (c) 2026 ThreatDefence Pty
+Ltd and contributors, under the MIT License. See
+feeds/threatdefence/SOURCE.md.
+
+The licences of all third-party parts are in THIRD_PARTY_NOTICES.md.
+
+ARTEX, PentAGI, HexStrike, Strix, Rapid7, Microsoft Sentinel, Google SecOps,
+AWS and other product names belong to their owners. This project is not
+affiliated with any of them.

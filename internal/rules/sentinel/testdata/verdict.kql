@@ -1,0 +1,6 @@
+SyscadenceVerdicts_CL
+| where ingestion_time() > ago(5m)
+| where Class =~ "agentic-attack"
+| where Score >= 70
+| summarize arg_max(Revision, *) by VerdictId
+| extend AlertSeverity = case(VerdictSeverity in~ ("critical", "high"), "High", VerdictSeverity =~ "medium", "Medium", VerdictSeverity =~ "low", "Low", "Informational")

@@ -1,0 +1,37 @@
+rule syscadence_one_google_cloud_identity_mints_many_tokens {
+  meta:
+    author = "Syscadence"
+    rule_id = "6055a0f6-5cf4-4188-a831-ab6f8e7ef33c"
+    rule_title = "One Google Cloud identity mints many tokens"
+    description = "One identity asks the IAM Credentials service for twenty tokens or signatures from one address within five minutes. This is how a stolen identity tries which other accounts it may use. Workloads that act for other accounts do it all day, so expect to add exceptions. The calls appear only when Data Access logs of the type DATA_READ are switched on for IAM."
+    severity = "LOW"
+    status = "experimental"
+    mitre_attack_technique = "T1550.001"
+    mitre_attack_tactic = "LateralMovement"
+    false_positives = "Workload identity federation and other planned impersonation; Applications that sign storage links"
+    reference = "https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds https://attack.mitre.org/techniques/T1550/001/"
+
+  events:
+    $e.metadata.log_type = "GCP_CLOUDAUDIT"
+    $e.target.application = "iamcredentials.googleapis.com" nocase
+    $e.metadata.product_event_type = /^(?:GenerateAccessToken|GenerateIdToken|SignBlob|SignJwt)$/ nocase
+    $v_cloud_principal = $e.principal.user.userid
+    $v_cloud_source_ip = $e.principal.ip
+
+  match:
+    $v_cloud_principal, $v_cloud_source_ip over 5m
+
+  outcome:
+    $risk_score = max(35)
+    $event_count = count_distinct($e.metadata.id)
+    $principal = array_distinct($e.principal.user.userid)
+    $source_ip = array_distinct($e.principal.ip)
+    $key_name = array_distinct($e.principal.user.attribute.labels["service_account_key_name"])
+    $actions = array_distinct($e.metadata.product_event_type)
+    $services = array_distinct($e.target.application)
+    $status_codes = array_distinct($e.security_result.detection_fields["status_code"])
+    $user_agents = array_distinct($e.network.http.user_agent)
+
+  condition:
+    #e >= 20
+}

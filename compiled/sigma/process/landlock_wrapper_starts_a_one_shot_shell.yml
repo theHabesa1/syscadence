@@ -1,0 +1,22 @@
+title: Landlock wrapper starts a one-shot shell
+id: 011f4e30-f26f-4053-a09c-15bc5a66d525
+status: experimental
+description: A wrapper with a Landlock option starts one shell with an inline command. ARTEX runs every command of its worker through such a wrapper. The rule reads the options and not the name of the program. It says that an agent sandbox is at work, not that the work is an attack.
+references:
+    - https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/cmd/artex-exec-wrap/main.go#L128-L145
+    - https://docs.kernel.org/userspace-api/landlock.html
+    - https://attack.mitre.org/techniques/T1059/004/
+author: Syscadence contributors
+tags:
+    - attack.execution
+    - attack.t1059.004
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        CommandLine|re|i: '\s--(?:landlock|lockdown)=[a-z]+\s.*--\s+(?:\S*/)?(?:ba|da|z)?sh\s+-l?c\s'
+    condition: selection
+falsepositives:
+    - Another agent or build sandbox that uses Landlock and the same option names
+level: medium

@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: HEAD probes for login, signup, app and docs",
+    "leql": {
+      "statement": "where(http_method IIN [\"HEAD\"] AND url_path IIN [\"/login\", \"/signup\", \"/app\", \"/docs\"]) groupby(source_address, url_host) calculate(unique:url_path) having(unique:url_path >= 4) sort(desc) limit(100)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

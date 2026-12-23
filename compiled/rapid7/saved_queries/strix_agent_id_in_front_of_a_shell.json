@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Strix agent id in front of a shell",
+    "leql": {
+      "statement": "where(os_type IIN [\"linux\"] AND process.cmd_line = /.*\\bSTRIX_AGENT_ID=[A-Za-z0-9_-]{1,64}\\s+\\S*sh\\s+-l?c.*/i)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

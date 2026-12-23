@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Highest score per host",
+    "leql": {
+      "statement": "where(vendor = \"syscadence\" AND event_kind = \"verdict\") groupby(host.name) calculate(max:score) sort(desc) limit(100)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

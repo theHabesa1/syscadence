@@ -1,0 +1,39 @@
+rule syscadence_service_runs_ten_different_shell_commands {
+  meta:
+    author = "Syscadence"
+    rule_id = "02baca8f-2062-458d-a11c-0488d8671848"
+    rule_title = "Service runs ten different shell commands"
+    description = "A web server or database starts ten shells with different commands within ten minutes. An application repeats a small set of commands. Huntress counted 82 commands below SQL Server in one window of ten minutes. Java and Node services are left out because build servers use them, so an attack through Tomcat is not covered."
+    severity = "HIGH"
+    status = "experimental"
+    mitre_attack_technique = "T1190, T1505.003, T1059"
+    mitre_attack_tactic = "InitialAccess, Persistence, Execution"
+    false_positives = "A web application that calls a shell with a changing file name for each request; Database maintenance jobs"
+    reference = "https://www.huntress.com/blog/detecting-artex-intrusions https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf https://attack.mitre.org/techniques/T1505/003/"
+
+  events:
+    $e.metadata.event_type = "PROCESS_LAUNCH"
+    $e.principal.process.file.full_path = /(?:^|[\/\\])(?:nginx|apache2|httpd|php-fpm|php-fpm8\.1|php-fpm8\.2|php-fpm8\.3|php-fpm8\.4|php-cgi|lighttpd|caddy|w3wp|postgres|mysqld|mariadbd|sqlservr|mongod|redis-server|oracle)(?:\.exe)?$/ nocase
+    $e.target.process.file.full_path = /(?:^|[\/\\])(?:ash|bash|busybox|cmd|dash|fish|ksh|powershell|pwsh|sh|zsh)(?:\.exe)?$/ nocase
+    $v_host_name = $e.principal.hostname
+    $v_parent_name = re.capture($e.principal.process.file.full_path, `([^/\\]+?)(?:\.[eE][xX][eE])?$`)
+    $v_process_command_line = $e.target.process.command_line
+    $v_process_command_line != ""
+
+  match:
+    $v_host_name, $v_parent_name over 10m
+
+  outcome:
+    $risk_score = max(85)
+    $event_count = count_distinct($e.metadata.id)
+    $distinct_count = count_distinct($v_process_command_line)
+    $host = array_distinct($e.principal.hostname)
+    $user = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+    $program = array_distinct($e.target.process.file.full_path)
+    $parent_command_line = array_distinct($e.principal.process.command_line)
+    $parent_program = array_distinct($e.principal.process.file.full_path)
+
+  condition:
+    $e and $distinct_count >= 10
+}

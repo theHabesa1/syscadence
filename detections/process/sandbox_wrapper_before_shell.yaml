@@ -1,0 +1,34 @@
+id: 011f4e30-f26f-4053-a09c-15bc5a66d525
+name: Landlock wrapper starts a one-shot shell
+status: experimental
+description: >-
+  A wrapper with a Landlock option starts one shell with an inline command. ARTEX runs every
+  command of its worker through such a wrapper. The rule reads the options and not the name of the
+  program. It says that an agent sandbox is at work, not that the work is an attack.
+severity: medium
+attack: [T1059.004]
+tactics: [Execution]
+source: process
+match:
+  all:
+    - {field: host.os, op: eq, value: linux}
+    - {field: process.command_line, op: regex, value: '\s--(?:landlock|lockdown)=[a-z]+\s.*--\s+(?:\S*/)?(?:ba|da|z)?sh\s+-l?c\s'}
+false_positives:
+  - 'Another agent or build sandbox that uses Landlock and the same option names'
+references:
+  - https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/cmd/artex-exec-wrap/main.go#L128-L145
+  - https://docs.kernel.org/userspace-api/landlock.html
+  - https://attack.mitre.org/techniques/T1059/004/
+tests:
+  - name: 'renamed wrapper'
+    match: true
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'runner', process.command_line: '/usr/local/bin/runner --landlock=enforce --allow-read=/work 120000 -- bash -c id'}
+  - name: 'wrapper starts a service'
+    match: false
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'runner', process.command_line: '/usr/local/bin/runner --landlock=enforce -- /usr/sbin/nginx -g daemon off'}
+  - name: 'ordinary shell'
+    match: false
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c id'}

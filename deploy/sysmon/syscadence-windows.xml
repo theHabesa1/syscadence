@@ -1,0 +1,115 @@
+<!--
+  Sysmon settings for Syscadence on Windows. Schema 4.82 is accepted by newer
+  versions as well.
+
+  Load with:  sysmon64 -accepteula -i syscadence-windows.xml   (first install)
+              sysmon64 -c syscadence-windows.xml               (already installed)
+
+  Loading replaces the active settings. If you already have a configuration, copy
+  the RuleGroup blocks into it instead.
+
+  The notes on cost name what decides the volume. They were not measured.
+-->
+<Sysmon schemaversion="4.82">
+  <HashAlgorithms>SHA256</HashAlgorithms>
+  <!-- A reverse lookup for each connection adds traffic and is not used. -->
+  <DnsLookup>False</DnsLookup>
+  <EventFiltering>
+
+    <!-- Every process start. An empty "exclude" block records everything. All
+         signals build on this, so do not filter it by program name.
+         Cost: one event of 1 to 3 KB per process. -->
+    <RuleGroup name="syscadence process" groupRelation="or">
+      <ProcessCreate onmatch="exclude"/>
+    </RuleGroup>
+
+    <!-- Every process end, for the timing between steps.
+         Cost: one small event per process. -->
+    <RuleGroup name="syscadence exit" groupRelation="or">
+      <ProcessTerminate onmatch="exclude"/>
+    </RuleGroup>
+
+    <!-- Connections of shells, interpreters and transfer tools, and of any
+         program to the cloud metadata address or to a local model server. Browsers
+         and services are left out: they would be most of the volume.
+         Cost: low on workstations. Higher on servers that run Python or Node. -->
+    <RuleGroup name="syscadence network" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        <Image condition="image">powershell.exe</Image>
+        <Image condition="image">pwsh.exe</Image>
+        <Image condition="image">cmd.exe</Image>
+        <Image condition="image">bash.exe</Image>
+        <Image condition="image">python.exe</Image>
+        <Image condition="image">python3.exe</Image>
+        <Image condition="image">node.exe</Image>
+        <Image condition="image">curl.exe</Image>
+        <Image condition="image">certutil.exe</Image>
+        <Image condition="image">ssh.exe</Image>
+        <Image condition="image">nmap.exe</Image>
+        <Image condition="image">ruby.exe</Image>
+        <Image condition="image">perl.exe</Image>
+        <Image condition="image">php.exe</Image>
+        <Image condition="image">go.exe</Image>
+        <DestinationIp condition="is">169.254.169.254</DestinationIp>
+        <DestinationPort condition="is">11434</DestinationPort>
+      </NetworkConnect>
+    </RuleGroup>
+
+    <!-- Lookups of model APIs. The names come from the Syscadence catalog. An
+         agent that runs on this host needs one of them, unless it uses a proxy or
+         a local model. "end with" covers names of single customers.
+         Cost: very low, except where people use these services. -->
+    <RuleGroup name="syscadence dns" groupRelation="or">
+      <DnsQuery onmatch="include">
+        <QueryName condition="end with">api.anthropic.com</QueryName>
+        <QueryName condition="end with">api.openai.com</QueryName>
+        <QueryName condition="end with">generativelanguage.googleapis.com</QueryName>
+        <QueryName condition="end with">aiplatform.googleapis.com</QueryName>
+        <QueryName condition="end with">openai.azure.com</QueryName>
+        <QueryName condition="end with">services.ai.azure.com</QueryName>
+        <QueryName condition="end with">openrouter.ai</QueryName>
+        <QueryName condition="end with">api.deepseek.com</QueryName>
+        <QueryName condition="end with">api.mistral.ai</QueryName>
+        <QueryName condition="end with">api.x.ai</QueryName>
+        <QueryName condition="end with">api.groq.com</QueryName>
+        <QueryName condition="end with">api.together.xyz</QueryName>
+        <QueryName condition="end with">api.fireworks.ai</QueryName>
+        <QueryName condition="end with">api.moonshot.ai</QueryName>
+        <QueryName condition="end with">api.moonshot.cn</QueryName>
+        <QueryName condition="end with">api.minimax.io</QueryName>
+        <QueryName condition="end with">api.z.ai</QueryName>
+        <QueryName condition="end with">open.bigmodel.cn</QueryName>
+        <QueryName condition="end with">dashscope.aliyuncs.com</QueryName>
+        <QueryName condition="end with">dashscope-us.aliyuncs.com</QueryName>
+        <QueryName condition="end with">ark.cn-beijing.volces.com</QueryName>
+        <QueryName condition="end with">tokenhub.tencentmaas.com</QueryName>
+        <QueryName condition="end with">api.modelarts-maas.com</QueryName>
+        <QueryName condition="end with">api-ap-southeast-1.modelarts-maas.com</QueryName>
+        <QueryName condition="end with">opencode.ai</QueryName>
+        <QueryName condition="end with">api.cohere.com</QueryName>
+        <QueryName condition="end with">api.perplexity.ai</QueryName>
+        <QueryName condition="end with">router.huggingface.co</QueryName>
+      </DnsQuery>
+    </RuleGroup>
+
+    <!-- Files made and removed in folders that every user can write to, and in
+         the web root. Agents write output to a file, read it and delete it.
+         FileDeleteDetected only logs. FileDelete would keep a copy of each file.
+         Cost: low. Installers and web applications with uploads add to it. -->
+    <RuleGroup name="syscadence file create" groupRelation="or">
+      <FileCreate onmatch="include">
+        <TargetFilename condition="begin with">C:\Windows\Temp\</TargetFilename>
+        <TargetFilename condition="begin with">C:\Users\Public\</TargetFilename>
+        <TargetFilename condition="begin with">C:\inetpub\</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+    <RuleGroup name="syscadence file delete" groupRelation="or">
+      <FileDeleteDetected onmatch="include">
+        <TargetFilename condition="begin with">C:\Windows\Temp\</TargetFilename>
+        <TargetFilename condition="begin with">C:\Users\Public\</TargetFilename>
+        <TargetFilename condition="begin with">C:\inetpub\</TargetFilename>
+      </FileDeleteDetected>
+    </RuleGroup>
+
+  </EventFiltering>
+</Sysmon>

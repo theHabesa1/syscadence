@@ -1,0 +1,33 @@
+{
+  "displayName": "Syscadence: Google Cloud log routing or storage removed",
+  "documentation": {
+    "content": "A call deletes a log sink or a log bucket, or adds an exclusion that drops log entries. After that, a SIEM may no longer receive events. Denied attempts count as well. ATT&CK version 19 lists this as T1685.002. Older versions call it T1562.008.\n\n**ATT&CK:** T1685.002. **Rule severity:** medium.\n\n**Known benign causes:** An exclusion that saves cost, such as for load balancer logs; Removal of a test project\n\nhttps://docs.cloud.google.com/logging/docs/audit-logging\n\nhttps://attack.mitre.org/techniques/T1685/002/",
+    "mimeType": "text/markdown"
+  },
+  "userLabels": {
+    "product": "syscadence",
+    "rule_id": "e4bd3f20-fbef-49cf-a40c-6c1e08a576ef"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Google Cloud log routing or storage removed",
+      "conditionMatchedLog": {
+        "filter": "(log_id(\"cloudaudit.googleapis.com/activity\") OR log_id(\"cloudaudit.googleapis.com/data_access\"))\nAND protoPayload.methodName=(\"google.logging.v2.ConfigServiceV2.DeleteSink\" OR \"google.logging.v2.ConfigServiceV2.DeleteBucket\" OR \"google.logging.v2.ConfigServiceV2.CreateExclusion\")",
+        "labelExtractors": {
+          "caller_ip": "EXTRACT(protoPayload.requestMetadata.callerIp)",
+          "method": "EXTRACT(protoPayload.methodName)",
+          "principal": "EXTRACT(protoPayload.authenticationInfo.principalEmail)"
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "notificationRateLimit": {
+      "period": "300s"
+    },
+    "autoClose": "604800s"
+  },
+  "severity": "WARNING",
+  "enabled": false
+}

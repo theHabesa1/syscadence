@@ -1,0 +1,32 @@
+rule syscadence_offensive_activity_verdict_without_agent_evidence {
+  meta:
+    author = "Syscadence"
+    rule_id = "45d08424-7286-43d8-aad1-c3bee16faaf0"
+    rule_title = "Offensive activity verdict without agent evidence"
+    description = "The Syscadence engine saw offensive work in one session, from two or more independent observations, but not enough evidence that an AI agent drives it. A person or a script may be at work. The victim of an agent often shows only this side."
+    severity = "MEDIUM"
+    status = "experimental"
+    mitre_attack_technique = "T1059"
+    mitre_attack_tactic = "Execution"
+    false_positives = "An authorised penetration test or vulnerability scan; An administrator who checks a system with security tools"
+    reference = "https://github.com/theHabesa1/syscadence/blob/main/docs/design.md https://attack.mitre.org/techniques/T1059/"
+
+  events:
+    $e.metadata.vendor_name = "Syscadence"
+    $e.metadata.product_event_type = "agent_verdict"
+    $e.security_result.detection_fields["class"] = "offensive-activity" nocase
+
+  outcome:
+    $risk_score = max($e.security_result.risk_score)
+    $host = array_distinct($e.principal.hostname)
+    $session_id = array_distinct($e.security_result.detection_fields["session_id"])
+    $verdict_id = array_distinct($e.security_result.detection_fields["verdict_id"])
+    $summary = array_distinct($e.security_result.description)
+    $signals = array_distinct($e.security_result.detection_fields["signal"])
+    $framework = array_distinct($e.security_result.detection_fields["framework"])
+    $principal = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+
+  condition:
+    $e
+}

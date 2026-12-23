@@ -1,0 +1,120 @@
+title: Service runs ten different shell commands - Single Event
+id: 87a15e6a-70cc-5b11-b041-0bfb846c95c8
+name: service_runs_ten_different_shell_commands_base
+status: experimental
+description: A web server or database starts ten shells with different commands within ten minutes. An application repeats a small set of commands. Huntress counted 82 commands below SQL Server in one window of ten minutes. Java and Node services are left out because build servers use them, so an attack through Tomcat is not covered.
+references:
+    - https://www.huntress.com/blog/detecting-artex-intrusions
+    - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+    - https://attack.mitre.org/techniques/T1505/003/
+author: Syscadence contributors
+tags:
+    - attack.initial-access
+    - attack.persistence
+    - attack.execution
+    - attack.t1190
+    - attack.t1505.003
+    - attack.t1059
+logsource:
+    category: process_creation
+detection:
+    selection:
+        ParentImage|endswith:
+            - '/nginx'
+            - '\nginx.exe'
+            - '/apache2'
+            - '\apache2.exe'
+            - '/httpd'
+            - '\httpd.exe'
+            - '/php-fpm'
+            - '\php-fpm.exe'
+            - '/php-fpm8.1'
+            - '\php-fpm8.1.exe'
+            - '/php-fpm8.2'
+            - '\php-fpm8.2.exe'
+            - '/php-fpm8.3'
+            - '\php-fpm8.3.exe'
+            - '/php-fpm8.4'
+            - '\php-fpm8.4.exe'
+            - '/php-cgi'
+            - '\php-cgi.exe'
+            - '/lighttpd'
+            - '\lighttpd.exe'
+            - '/caddy'
+            - '\caddy.exe'
+            - '/w3wp'
+            - '\w3wp.exe'
+            - '/postgres'
+            - '\postgres.exe'
+            - '/mysqld'
+            - '\mysqld.exe'
+            - '/mariadbd'
+            - '\mariadbd.exe'
+            - '/sqlservr'
+            - '\sqlservr.exe'
+            - '/mongod'
+            - '\mongod.exe'
+            - '/redis-server'
+            - '\redis-server.exe'
+            - '/oracle'
+            - '\oracle.exe'
+        Image|endswith:
+            - '/ash'
+            - '\ash.exe'
+            - '/bash'
+            - '\bash.exe'
+            - '/busybox'
+            - '\busybox.exe'
+            - '/cmd'
+            - '\cmd.exe'
+            - '/dash'
+            - '\dash.exe'
+            - '/fish'
+            - '\fish.exe'
+            - '/ksh'
+            - '\ksh.exe'
+            - '/powershell'
+            - '\powershell.exe'
+            - '/pwsh'
+            - '\pwsh.exe'
+            - '/sh'
+            - '\sh.exe'
+            - '/zsh'
+            - '\zsh.exe'
+    condition: selection
+falsepositives:
+    - A web application that calls a shell with a changing file name for each request
+    - Database maintenance jobs
+level: informational
+---
+title: Service runs ten different shell commands
+id: 02baca8f-2062-458d-a11c-0488d8671848
+status: experimental
+description: A web server or database starts ten shells with different commands within ten minutes. An application repeats a small set of commands. Huntress counted 82 commands below SQL Server in one window of ten minutes. Java and Node services are left out because build servers use them, so an attack through Tomcat is not covered.
+references:
+    - https://www.huntress.com/blog/detecting-artex-intrusions
+    - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+    - https://attack.mitre.org/techniques/T1505/003/
+author: Syscadence contributors
+tags:
+    - attack.initial-access
+    - attack.persistence
+    - attack.execution
+    - attack.t1190
+    - attack.t1505.003
+    - attack.t1059
+correlation:
+    type: value_count
+    rules:
+        - service_runs_ten_different_shell_commands_base
+    group-by:
+        - Computer
+        - ParentImage
+    timespan: 10m
+    condition:
+        gte: 10
+        field: CommandLine
+falsepositives:
+    - A web application that calls a shell with a changing file name for each request
+    - Database maintenance jobs
+level: high

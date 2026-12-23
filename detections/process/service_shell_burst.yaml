@@ -1,0 +1,83 @@
+id: 02baca8f-2062-458d-a11c-0488d8671848
+name: Service runs ten different shell commands
+status: experimental
+description: >-
+  A web server or database starts ten shells with different commands within ten minutes. An
+  application repeats a small set of commands. Huntress counted 82 commands below SQL Server in
+  one window of ten minutes. Java and Node services are left out because build servers use them,
+  so an attack through Tomcat is not covered.
+severity: high
+attack: [T1190, T1505.003, T1059]
+tactics: [InitialAccess, Persistence, Execution]
+source: process
+match:
+  all:
+    - field: parent.name
+      op: in
+      values: [nginx, apache2, httpd, php-fpm, php-fpm8.1, php-fpm8.2, php-fpm8.3, php-fpm8.4, php-cgi, lighttpd, caddy, w3wp, postgres, mysqld, mariadbd, sqlservr, mongod, redis-server, oracle]
+    - {field: process.name, op: in, catalog: shells}
+threshold:
+  group_by: [host.name, parent.name]
+  distinct: process.command_line
+  count: 10
+  window: 10m
+false_positives:
+  - 'A web application that calls a shell with a changing file name for each request'
+  - 'Database maintenance jobs'
+references:
+  - https://www.huntress.com/blog/detecting-artex-intrusions
+  - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+  - https://attack.mitre.org/techniques/T1505/003/
+tests:
+  - name: 'ten commands from a web server'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c id', parent.name: 'apache2'}
+      - {time: '2026-12-01T10:00:40Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c uname -a', parent.name: 'apache2'}
+      - {time: '2026-12-01T10:01:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c cat /etc/passwd', parent.name: 'apache2'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ss -lntp', parent.name: 'apache2'}
+      - {time: '2026-12-01T10:02:40Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ls -la /var/www', parent.name: 'apache2'}
+      - {time: '2026-12-01T10:03:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c env', parent.name: 'apache2'}
+      - {time: '2026-12-01T10:04:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c df -h', parent.name: 'apache2'}
+      - {time: '2026-12-01T10:04:40Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ps aux', parent.name: 'apache2'}
+      - {time: '2026-12-01T10:05:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ip route', parent.name: 'apache2'}
+      - {time: '2026-12-01T10:06:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c crontab -l', parent.name: 'apache2'}
+  - name: 'the same command for each request'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c /usr/bin/convert in.png out.jpg', parent.name: 'php-fpm'}
+      - {time: '2026-12-01T10:00:40Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c /usr/bin/convert in.png out.jpg', parent.name: 'php-fpm'}
+      - {time: '2026-12-01T10:01:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c /usr/bin/convert in.png out.jpg', parent.name: 'php-fpm'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c /usr/bin/convert in.png out.jpg', parent.name: 'php-fpm'}
+      - {time: '2026-12-01T10:02:40Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c /usr/bin/convert in.png out.jpg', parent.name: 'php-fpm'}
+      - {time: '2026-12-01T10:03:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c /usr/bin/convert in.png out.jpg', parent.name: 'php-fpm'}
+      - {time: '2026-12-01T10:04:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c /usr/bin/convert in.png out.jpg', parent.name: 'php-fpm'}
+      - {time: '2026-12-01T10:04:40Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c /usr/bin/convert in.png out.jpg', parent.name: 'php-fpm'}
+      - {time: '2026-12-01T10:05:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c /usr/bin/convert in.png out.jpg', parent.name: 'php-fpm'}
+      - {time: '2026-12-01T10:06:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c /usr/bin/convert in.png out.jpg', parent.name: 'php-fpm'}
+  - name: 'ten commands over ten hours'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c id', parent.name: 'apache2'}
+      - {time: '2026-12-01T11:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c uname -a', parent.name: 'apache2'}
+      - {time: '2026-12-01T12:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c cat /etc/passwd', parent.name: 'apache2'}
+      - {time: '2026-12-01T13:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ss -lntp', parent.name: 'apache2'}
+      - {time: '2026-12-01T14:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ls -la /var/www', parent.name: 'apache2'}
+      - {time: '2026-12-01T15:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c env', parent.name: 'apache2'}
+      - {time: '2026-12-01T16:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c df -h', parent.name: 'apache2'}
+      - {time: '2026-12-01T17:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ps aux', parent.name: 'apache2'}
+      - {time: '2026-12-01T18:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c ip route', parent.name: 'apache2'}
+      - {time: '2026-12-01T19:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c crontab -l', parent.name: 'apache2'}
+  - name: 'administrator at work'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c id', parent.name: 'sshd'}
+      - {time: '2026-12-01T10:00:40Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c uname -a', parent.name: 'sshd'}
+      - {time: '2026-12-01T10:01:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c cat /etc/passwd', parent.name: 'sshd'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c ss -lntp', parent.name: 'sshd'}
+      - {time: '2026-12-01T10:02:40Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c ls -la /var/www', parent.name: 'sshd'}
+      - {time: '2026-12-01T10:03:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c env', parent.name: 'sshd'}
+      - {time: '2026-12-01T10:04:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c df -h', parent.name: 'sshd'}
+      - {time: '2026-12-01T10:04:40Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c ps aux', parent.name: 'sshd'}
+      - {time: '2026-12-01T10:05:20Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c ip route', parent.name: 'sshd'}
+      - {time: '2026-12-01T10:06:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c crontab -l', parent.name: 'sshd'}

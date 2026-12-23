@@ -1,0 +1,26 @@
+title: One command checks for many attack tools
+id: 6f55c876-e363-4b8e-a994-5555b23c66e0
+status: experimental
+description: One shell command names five or more attack tools in a row and looks each of them up. ARTEX asks its sandbox for 33 tools in this way before it plans a task. Because "command -v" is a shell builtin, this gives one process and not a burst.
+references:
+    - https://github.com/BaaRai/ARTEX/blob/ea1518404b8ff3f080e2ee568b5831ab783d74da/agent/tool_availability.go#L143-L171
+    - https://attack.mitre.org/techniques/T1518/
+author: Syscadence contributors
+tags:
+    - attack.discovery
+    - attack.t1518
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        CommandLine|re|i: '(?:\b(?:nmap|nuclei|httpx|subfinder|katana|ffuf|dalfox|sqlmap|hydra|ncrack|john|hashcat|nikto|gobuster|feroxbuster|dirb|wfuzz|wpscan|masscan|amass|medusa|dnsrecon|msfconsole|searchsploit|netexec|crackmapexec|rustscan|whatweb|commix)\b[\s,;''"]+){5}'
+        CommandLine|contains:
+            - 'command -v'
+            - 'which '
+            - 'type -p'
+    condition: selection
+falsepositives:
+    - Setup scripts for a penetration testing machine
+    - Container images that check their own tool set
+level: medium

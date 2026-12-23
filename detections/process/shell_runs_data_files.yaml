@@ -1,0 +1,61 @@
+id: c35af27a-4efc-4b5b-a09c-d08fa75f26a9
+name: Shell runs a series of text files
+status: experimental
+description: >-
+  A shell runs five different files that end in .txt, .out, .dat or .log as scripts within ten
+  minutes. This is how a loop looks from outside that takes commands from a drop directory and
+  runs them, often as root. DIVD found three such loops in one intrusion. The name of the shell
+  may differ, because a copy was used there.
+severity: high
+attack: [T1059.004]
+tactics: [Execution]
+source: process
+match:
+  all:
+    - {field: host.os, op: eq, value: linux}
+    - field: process.command_line
+      op: regex
+      value: '^(?:\S*/)?(?:[^/\s]*[^s/\s])?sh\s+(?:-[a-z]+\s+)*\S+\.(?:txt|out|dat|log)\s*$'
+threshold:
+  group_by: [host.name]
+  distinct: process.command_line
+  count: 5
+  window: 10m
+false_positives:
+  - 'A job system that stores its scripts with one of these endings'
+references:
+  - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+  - https://attack.mitre.org/techniques/T1059/004/
+tests:
+  - name: 'five command files'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'rootsh', process.command_line: '/var/tmp/x/rootsh -p /var/tmp/x/in_1.txt'}
+      - {time: '2026-12-01T10:00:30Z', host.os: 'linux', host.name: 'web-01', process.name: 'rootsh', process.command_line: '/var/tmp/x/rootsh -p /var/tmp/x/in_2.txt'}
+      - {time: '2026-12-01T10:01:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'rootsh', process.command_line: '/var/tmp/x/rootsh -p /var/tmp/x/in_3.txt'}
+      - {time: '2026-12-01T10:01:30Z', host.os: 'linux', host.name: 'web-01', process.name: 'rootsh', process.command_line: '/var/tmp/x/rootsh -p /var/tmp/x/in_4.txt'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'rootsh', process.command_line: '/var/tmp/x/rootsh -p /var/tmp/x/in_5.txt'}
+  - name: 'one file again and again'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash /opt/job/list.txt'}
+      - {time: '2026-12-01T10:00:30Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash /opt/job/list.txt'}
+      - {time: '2026-12-01T10:01:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash /opt/job/list.txt'}
+      - {time: '2026-12-01T10:01:30Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash /opt/job/list.txt'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash /opt/job/list.txt'}
+  - name: 'ordinary scripts'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash /opt/job/step1.sh'}
+      - {time: '2026-12-01T10:00:30Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash /opt/job/step2.sh'}
+      - {time: '2026-12-01T10:01:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash /opt/job/step3.sh'}
+      - {time: '2026-12-01T10:01:30Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash /opt/job/step4.sh'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash /opt/job/step5.sh'}
+  - name: 'logins to hosts'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'ssh', process.command_line: 'ssh host1.log'}
+      - {time: '2026-12-01T10:00:30Z', host.os: 'linux', host.name: 'web-01', process.name: 'ssh', process.command_line: 'ssh host2.log'}
+      - {time: '2026-12-01T10:01:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'ssh', process.command_line: 'ssh host3.log'}
+      - {time: '2026-12-01T10:01:30Z', host.os: 'linux', host.name: 'web-01', process.name: 'ssh', process.command_line: 'ssh host4.log'}
+      - {time: '2026-12-01T10:02:00Z', host.os: 'linux', host.name: 'web-01', process.name: 'ssh', process.command_line: 'ssh host5.log'}

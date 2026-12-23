@@ -1,0 +1,19 @@
+# Model discovery and use: a credential lists Bedrock models or access and calls
+# one in the same hour. Stolen keys are used to run models at the owner's expense.
+# InvokeModel and Converse are management events. Inference through
+# bedrock-mantle.amazonaws.com is a data event and is missing here unless the
+# trail selects it.
+filter eventType = "AwsApiCall" and eventSource in ["bedrock.amazonaws.com", "bedrock-mantle.amazonaws.com"]
+| filter not ispresent(userIdentity.invokedBy)
+| fields startsWith(eventName, "List") + startsWith(eventName, "GetFoundationModel") as discovery,
+         startsWith(eventName, "InvokeModel") + startsWith(eventName, "Converse") + startsWith(eventName, "CreateInference") as use
+| stats sum(discovery) as discoveries,
+        sum(use) as invocations,
+        countDistinct(requestParameters.modelId) as models,
+        count(errorCode) as errors,
+        values(eventName) as actions,
+        latest(userAgent) as lastUserAgent
+  by userIdentity.arn, userIdentity.accessKeyId, sourceIPAddress, bin(1h)
+| filter discoveries >= 1 and invocations >= 1
+| sort invocations desc
+| limit 100

@@ -74,7 +74,7 @@ llm_ports: [11434, 1234, 8000]
 secrets:
   cloud: ['/\.aws/(credentials|config)$', '/\.azure/', '/\.config/gcloud/', '/\.boto$', '/application_default_credentials\.json$']
   ssh: ['/\.ssh/(id_[a-z0-9_]+|authorized_keys|config)$', '/etc/ssh/ssh_host_[a-z0-9]+_key$']
-  kube: ['/\.kube/config$', '/var/run/secrets/kubernetes\.io/', '/etc/kubernetes/(admin|kubelet)\.conf$', '/etc/rancher/k3s/k3s\.yaml$']
+  kube: ['/\.kube/config$', '/run/secrets/kubernetes\.io/', '/etc/kubernetes/(admin|kubelet)\.conf$', '/etc/rancher/k3s/k3s\.yaml$']
   system: ['^/etc/shadow-?$', '^/etc/gshadow-?$', '^/etc/sudoers', '/sam$', '/ntds\.dit$', '/etc/krb5\.keytab$']
   app: ['/\.env(\.[a-z0-9_.-]+)?$', '/wp-config\.php$', '/web\.config$', '/appsettings(\.[a-z]+)?\.json$', '/config/database\.yml$', '/settings\.py$', '/\.pgpass$', '/\.my\.cnf$', '/tomcat-users\.xml$']
   token: ['/\.git-credentials$', '/\.netrc$', '/\.npmrc$', '/\.pypirc$', '/\.docker/config\.json$', '/\.vault-token$', '/\.config/gh/hosts\.yml$']

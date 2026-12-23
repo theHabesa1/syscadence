@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directories: ["/", "/deploy/aws/correlator"]
+    schedule: {interval: weekly}
+    groups:
+      go: {patterns: ["*"]}
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    groups:
+      actions: {patterns: ["*"]}
+
+  - package-ecosystem: docker
+    directory: /deploy/docker
+    schedule: {interval: weekly}
+
+  - package-ecosystem: terraform
+    directories: ["/deploy/gcp", "/deploy/secops"]
+    schedule: {interval: monthly}

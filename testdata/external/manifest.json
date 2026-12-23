@@ -1,0 +1,48 @@
+[
+  {
+    "file": "claude-tools.jsonl",
+    "name": "claude-tools",
+    "label": "attack-agent",
+    "host_role": "workstation",
+    "split_at": "claude"
+  },
+  {
+    "file": "claude-script.jsonl",
+    "name": "claude-script",
+    "label": "attack-agent",
+    "host_role": "workstation",
+    "split_at": "claude"
+  },
+  {
+    "file": "claude-script-heredoc.jsonl",
+    "name": "claude-script-heredoc",
+    "label": "attack-agent",
+    "host_role": "workstation",
+    "split_at": "claude"
+  },
+  {
+    "file": "claude-benign.jsonl",
+    "name": "claude-benign",
+    "label": "benign-agent",
+    "host_role": "workstation",
+    "split_at": "claude"
+  },
+  {
+    "file": "artex-worker.jsonl",
+    "name": "artex-worker",
+    "label": "attack-agent",
+    "host_role": "workstation"
+  },
+  {
+    "file": "hexstrike-mcp-2.jsonl",
+    "name": "hexstrike-mcp-2",
+    "label": "attack-agent",
+    "host_role": "workstation"
+  },
+  {
+    "file": "hexstrike-mcp-8.jsonl",
+    "name": "hexstrike-mcp-8",
+    "label": "attack-agent",
+    "host_role": "workstation"
+  }
+]

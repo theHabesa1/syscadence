@@ -1,0 +1,30 @@
+rule syscadence_shell_copied_or_changed_to_run_as_its_owner {
+  meta:
+    author = "Syscadence"
+    rule_id = "0ce79ae2-7bfa-4e0e-abf8-92ff6d667c7b"
+    rule_title = "Shell copied or changed to run as its owner"
+    description = "One command gives a shell the setuid bit: it copies a shell and sets the bit on the copy, installs it with the bit, or sets the bit on the system shell. In the intrusion that DIVD examined, copies of bash with this bit let a service account return to root. The rule sees command lines only. The Syscadence sensor sees the change itself."
+    severity = "HIGH"
+    status = "experimental"
+    mitre_attack_technique = "T1548.001"
+    mitre_attack_tactic = "PrivilegeEscalation"
+    false_positives = "Preparation of a security exercise; A recovery image that needs a setuid shell. This is rare"
+    reference = "https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf https://attack.mitre.org/techniques/T1548/001/"
+
+  events:
+    $e.metadata.event_type = "PROCESS_LAUNCH"
+    $e.principal.platform = "LINUX"
+    (($e.target.process.command_line = /\bcp\s+(?:-\S+\s+)*(?:\/usr)?\/bin\/(?:ba|da|z|k)?sh\s+\S/ nocase and $e.target.process.command_line = /\bchmod\s+(?:-\S+\s+)*(?:[ugoa]*\+[rwx]*s|[0-7]?[4-7][0-7]{3})\s/ nocase) or $e.target.process.command_line = /\bchmod\s+(?:-\S+\s+)*(?:[ugoa]*\+[rwx]*s|[0-7]?[4-7][0-7]{3})\s+(?:\/usr)?\/bin\/(?:ba|da|z|k)?sh\b/ nocase or $e.target.process.command_line = /\binstall\s.*(?:-m\s*|--mode=)[0-7]?[4-7][0-7]{3}\s.*\/bin\/(?:ba|da|z|k)?sh\s/ nocase)
+
+  outcome:
+    $risk_score = 85
+    $host = array_distinct($e.principal.hostname)
+    $user = array_distinct($e.principal.user.userid)
+    $command_line = array_distinct($e.target.process.command_line)
+    $program = array_distinct($e.target.process.file.full_path)
+    $parent_command_line = array_distinct($e.principal.process.command_line)
+    $parent_program = array_distinct($e.principal.process.file.full_path)
+
+  condition:
+    $e
+}

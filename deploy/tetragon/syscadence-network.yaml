@@ -1,0 +1,34 @@
+# Outbound connections.
+#
+# Why: agent.llm_egress, offense.target_fanout and offense.metadata_access all
+# need to know where a process connects to.
+#
+# Hook: security_socket_connect is the LSM check at the start of connect(2). It
+# sees TCP and UDP, and it sees the address after the kernel copied it, so a
+# second thread cannot swap it. The first argument adds the protocol.
+#
+# Cost: one event per connect call. Low on most servers. A proxy or a scanner
+# makes thousands per minute. Add a matchBinaries NotIn filter for a busy proxy,
+# not a filter on addresses: a model server on 127.0.0.1 is evidence too.
+#
+# Not seen: sendto(2) on an unconnected UDP socket, and raw sockets.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: "syscadence-network"
+spec:
+  kprobes:
+  - call: "security_socket_connect"
+    syscall: false
+    args:
+    - index: 0
+      type: "socket"
+    - index: 1
+      type: "sockaddr"
+    selectors:
+    - matchArgs:
+      - index: 1
+        operator: "Family"
+        values:
+        - "AF_INET"
+        - "AF_INET6"

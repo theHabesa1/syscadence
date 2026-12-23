@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Google Cloud log routing or storage removed",
+    "leql": {
+      "statement": "where(source_json.protoPayload.methodName IIN [\"google.logging.v2.ConfigServiceV2.DeleteSink\", \"google.logging.v2.ConfigServiceV2.DeleteBucket\", \"google.logging.v2.ConfigServiceV2.CreateExclusion\"])",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

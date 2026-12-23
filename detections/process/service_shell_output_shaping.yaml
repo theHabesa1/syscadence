@@ -1,0 +1,42 @@
+id: 6858cc06-13d5-4b31-ac26-8a9d395c80cf
+name: Service starts a shell that shapes its output for a reader
+status: experimental
+description: >-
+  A web server or database starts a shell whose command cuts its own output with head or tail, or
+  prints headings between parts. A program that calls a shell parses the output and has no use for
+  that. Whoever sends such a command reads the answer in pieces, as a language model does. Java
+  and Node services are left out because build servers use them.
+severity: high
+attack: [T1190, T1505.003, T1059.004]
+tactics: [InitialAccess, Persistence, Execution]
+source: process
+match:
+  all:
+    - {field: host.os, op: eq, value: linux}
+    - field: parent.name
+      op: in
+      values: [nginx, apache2, httpd, php-fpm, php-fpm8.1, php-fpm8.2, php-fpm8.3, php-fpm8.4, php-cgi, lighttpd, caddy, postgres, mysqld, mariadbd, sqlservr, mongod, redis-server, oracle]
+    - {field: process.name, op: in, catalog: shells}
+    - field: process.command_line
+      op: regex
+      value: '\|\s*(?:head|tail)\s+-|echo\s+[''"]?={2,}'
+false_positives:
+  - 'A web administration panel that shows log files with tail'
+  - 'A monitoring plugin that runs below a web server'
+references:
+  - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+  - https://www.huntress.com/blog/detecting-artex-intrusions
+  - https://attack.mitre.org/techniques/T1505/003/
+tests:
+  - name: 'database runs a shaped command'
+    match: true
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c id 2>&1 | head -5; echo ===NET===; ip a', parent.name: 'postgres'}
+  - name: 'web application converts an image'
+    match: false
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: 'sh -c convert in.png out.jpg', parent.name: 'php-fpm'}
+  - name: 'administrator does the same'
+    match: false
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'bash', process.command_line: 'bash -c journalctl -u nginx | tail -20', parent.name: 'sshd'}

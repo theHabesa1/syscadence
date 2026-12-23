@@ -1,0 +1,33 @@
+{
+  "displayName": "Syscadence: Offensive activity verdict without agent evidence",
+  "documentation": {
+    "content": "The Syscadence engine saw offensive work in one session, from two or more independent observations, but not enough evidence that an AI agent drives it. A person or a script may be at work. The victim of an agent often shows only this side.\n\n**ATT&CK:** T1059. **Rule severity:** medium.\n\n**Known benign causes:** An authorised penetration test or vulnerability scan; An administrator who checks a system with security tools\n\nhttps://github.com/theHabesa1/syscadence/blob/main/docs/design.md\n\nhttps://attack.mitre.org/techniques/T1059/",
+    "mimeType": "text/markdown"
+  },
+  "userLabels": {
+    "product": "syscadence",
+    "rule_id": "45d08424-7286-43d8-aad1-c3bee16faaf0"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Offensive activity verdict without agent evidence",
+      "conditionMatchedLog": {
+        "filter": "log_id(\"syscadence-verdicts\")\nAND jsonPayload.class=\"offensive-activity\"",
+        "labelExtractors": {
+          "class": "EXTRACT(jsonPayload.class)",
+          "host": "EXTRACT(jsonPayload.host.name)",
+          "session": "EXTRACT(jsonPayload.session_id)"
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "notificationRateLimit": {
+      "period": "300s"
+    },
+    "autoClose": "604800s"
+  },
+  "severity": "WARNING",
+  "enabled": false
+}

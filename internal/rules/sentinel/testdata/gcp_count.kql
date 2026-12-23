@@ -1,0 +1,16 @@
+let Window = 5m;
+let Hits = materialize(
+    GCPAuditLogs
+    | where MethodName in~ ("GenerateAccessToken", "SignJwt")
+    | project EventTime = Timestamp, IngestedAt = ingestion_time(), PrincipalEmail, ServiceAccountKey = replace_string(tostring(AuthenticationInfo.serviceAccountKeyName), "//iam.googleapis.com/", ""), CallerIp = tostring(RequestMetadata.callerIp), ProjectId, CallerUserAgent = tostring(RequestMetadata.callerSuppliedUserAgent)
+    | where isnotempty(PrincipalEmail)
+);
+let Reached = Hits
+    | sort by PrincipalEmail asc, EventTime asc
+    | where PrincipalEmail == prev(PrincipalEmail, 4) and EventTime - prev(EventTime, 4) <= Window
+    | distinct PrincipalEmail;
+Hits
+| join kind=inner Reached on PrincipalEmail
+| summarize FirstSeen = min(EventTime), LastSeen = max(EventTime), NewestArrival = max(IngestedAt), Events = count(), arg_max(EventTime, ServiceAccountKey, CallerIp, ProjectId, CallerUserAgent) by PrincipalEmail
+| where NewestArrival > ago(5m)
+| project-away NewestArrival, EventTime

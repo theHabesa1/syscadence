@@ -1,0 +1,33 @@
+{
+  "displayName": "Syscadence: Agentic attack",
+  "documentation": {
+    "content": "A test rule.\n\n**ATT&CK:** T1580. **Rule severity:** high.\n\n**Known benign causes:** authorised tests\n\nhttps://example.com/ref",
+    "mimeType": "text/markdown"
+  },
+  "userLabels": {
+    "product": "syscadence",
+    "rule_id": "5b0d7a52-3c1e-4c0e-9a57-6f0c5f7f2a11"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Agentic attack",
+      "conditionMatchedLog": {
+        "filter": "log_id(\"syscadence-verdicts\")\nAND jsonPayload.class=\"agentic-attack\"\nAND jsonPayload.score>=70\nAND NOT (jsonPayload.host_role=\"ci\")",
+        "labelExtractors": {
+          "class": "EXTRACT(jsonPayload.class)",
+          "host": "EXTRACT(jsonPayload.host.name)",
+          "session": "EXTRACT(jsonPayload.session_id)"
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "notificationRateLimit": {
+      "period": "300s"
+    },
+    "autoClose": "604800s"
+  },
+  "severity": "ERROR",
+  "enabled": false
+}

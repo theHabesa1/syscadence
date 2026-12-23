@@ -1,0 +1,34 @@
+id: e4bd3f20-fbef-49cf-a40c-6c1e08a576ef
+name: Google Cloud log routing or storage removed
+status: experimental
+description: >-
+  A call deletes a log sink or a log bucket, or adds an exclusion that drops log entries. After
+  that, a SIEM may no longer receive events. Denied attempts count as well. ATT&CK version 19
+  lists this as T1685.002. Older versions call it T1562.008.
+severity: medium
+attack: [T1685.002]
+tactics: [DefenseEvasion]
+source: cloud_gcp
+match:
+  field: cloud.action
+  op: in
+  values: [google.logging.v2.ConfigServiceV2.DeleteSink, google.logging.v2.ConfigServiceV2.DeleteBucket, google.logging.v2.ConfigServiceV2.CreateExclusion]
+false_positives:
+  - 'An exclusion that saves cost, such as for load balancer logs'
+  - 'Removal of a test project'
+references:
+  - https://docs.cloud.google.com/logging/docs/audit-logging
+  - https://attack.mitre.org/techniques/T1685/002/
+tests:
+  - name: 'sink deleted'
+    match: true
+    events:
+      - {cloud.service: 'logging.googleapis.com', cloud.action: 'google.logging.v2.ConfigServiceV2.DeleteSink', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}
+  - name: 'denied attempt'
+    match: true
+    events:
+      - {cloud.service: 'logging.googleapis.com', cloud.action: 'google.logging.v2.ConfigServiceV2.DeleteSink', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project', cloud.error_code: 'PERMISSION_DENIED'}
+  - name: 'sinks are listed'
+    match: false
+    events:
+      - {cloud.service: 'logging.googleapis.com', cloud.action: 'google.logging.v2.ConfigServiceV2.ListSinks', cloud.principal: 'app@example.iam.gserviceaccount.com', cloud.source_ip: '198.51.100.7', cloud.account: 'example-project'}

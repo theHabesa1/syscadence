@@ -1,0 +1,35 @@
+id: a312d8c8-67c1-431b-a9ed-9aba3e10a13c
+name: AWS audit or threat detection switched off
+status: experimental
+description: >-
+  A call stops or deletes a trail, a GuardDuty detector, a configuration recorder, flow logs or
+  Security Hub. Changes to a trail that keep it running are not included, because routine work
+  causes them. Denied attempts count as well. ATT&CK version 19 lists this as T1685.002. Older
+  versions call it T1562.008.
+severity: high
+attack: [T1685.002]
+tactics: [DefenseEvasion]
+source: cloud_aws
+match:
+  field: cloud.action
+  op: in
+  values: [StopLogging, DeleteTrail, DeleteEventDataStore, StopEventDataStoreIngestion, DeleteDetector, StopMonitoringMembers, StopConfigurationRecorder, DeleteConfigurationRecorder, DeleteFlowLogs, DisableSecurityHub]
+false_positives:
+  - 'Removal of a test account or test environment'
+  - 'Migration to another trail'
+references:
+  - https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_StopLogging.html
+  - https://attack.mitre.org/techniques/T1685/002/
+tests:
+  - name: 'trail stopped'
+    match: true
+    events:
+      - {cloud.service: 'cloudtrail.amazonaws.com', cloud.action: 'StopLogging', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+  - name: 'denied attempt'
+    match: true
+    events:
+      - {cloud.service: 'cloudtrail.amazonaws.com', cloud.action: 'StopLogging', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7', cloud.error_code: 'AccessDenied'}
+  - name: 'trail status read'
+    match: false
+    events:
+      - {cloud.service: 'cloudtrail.amazonaws.com', cloud.action: 'GetTrailStatus', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}

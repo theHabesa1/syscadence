@@ -1,0 +1,61 @@
+id: 8d7f24f0-979c-41cf-ac71-855f8e488482
+name: One AWS credential lists eight kinds of resource
+status: experimental
+description: >-
+  One access key makes eight different calls within five minutes that each open the inventory of
+  another service, such as buckets, secrets, functions, topics and repositories. Datadog saw this
+  sweep in intrusions with ARTEX. Applications know their resources and do not list whole
+  services.
+severity: medium
+attack: [T1580, T1526]
+tactics: [Discovery]
+source: cloud_aws
+match:
+  field: cloud.action
+  op: in
+  values: [ListBuckets, ListSecrets, DescribeParameters, DescribeLogGroups, ListTopics, GetRestApis, DescribeRepositories, ListFunctions20150331, DescribeInstances, DescribeDBInstances, ListUsers, ListRoles, ListKeys, ListTables, ListQueues, ListClusters]
+threshold:
+  group_by: [cloud.credential]
+  distinct: cloud.action
+  count: 8
+  window: 5m
+false_positives:
+  - 'Cloud security posture tools, asset inventory and cost tools. Add an exception for their roles'
+  - 'Infrastructure as code that imports an account'
+references:
+  - https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/
+  - https://attack.mitre.org/techniques/T1526/
+tests:
+  - name: 'eight services in three minutes'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 'secretsmanager.amazonaws.com', cloud.action: 'ListSecrets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'ssm.amazonaws.com', cloud.action: 'DescribeParameters', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:01:00Z', cloud.service: 'logs.amazonaws.com', cloud.action: 'DescribeLogGroups', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:01:20Z', cloud.service: 'sns.amazonaws.com', cloud.action: 'ListTopics', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:01:40Z', cloud.service: 'apigateway.amazonaws.com', cloud.action: 'GetRestApis', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:02:00Z', cloud.service: 'ecr.amazonaws.com', cloud.action: 'DescribeRepositories', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:02:20Z', cloud.service: 'lambda.amazonaws.com', cloud.action: 'ListFunctions20150331', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+  - name: 'one application lists its bucket'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:01:00Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:01:20Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:01:40Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:02:00Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:02:20Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+  - name: 'the same sweep over a day'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 's3.amazonaws.com', cloud.action: 'ListBuckets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T12:00:00Z', cloud.service: 'secretsmanager.amazonaws.com', cloud.action: 'ListSecrets', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T14:00:00Z', cloud.service: 'ssm.amazonaws.com', cloud.action: 'DescribeParameters', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T16:00:00Z', cloud.service: 'logs.amazonaws.com', cloud.action: 'DescribeLogGroups', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T18:00:00Z', cloud.service: 'sns.amazonaws.com', cloud.action: 'ListTopics', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T20:00:00Z', cloud.service: 'apigateway.amazonaws.com', cloud.action: 'GetRestApis', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T22:00:00Z', cloud.service: 'ecr.amazonaws.com', cloud.action: 'DescribeRepositories', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-02T00:00:00Z', cloud.service: 'lambda.amazonaws.com', cloud.action: 'ListFunctions20150331', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}

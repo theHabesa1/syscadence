@@ -1,0 +1,50 @@
+id: 5064ceec-94c0-4360-a43a-db77310f7899
+name: One AWS credential explores and uses Bedrock models
+status: experimental
+description: >-
+  One access key makes three different kinds of Bedrock call within thirty minutes, from the list
+  of models over access requests to the use of a model. An application calls the model it was
+  built for. Someone with a stolen key first has to find out which models work.
+severity: medium
+attack: [T1526, T1496.004]
+tactics: [Discovery, Impact]
+source: cloud_aws
+match:
+  all:
+    - field: cloud.action
+      op: in
+      values: [ListFoundationModels, GetFoundationModelAvailability, ListInferenceProfiles, PutUseCaseForModelAccess, PutFoundationModelEntitlement, InvokeModel, InvokeModelWithResponseStream, Converse, ConverseStream]
+    - {field: cloud.service, op: eq, value: bedrock.amazonaws.com}
+threshold:
+  group_by: [cloud.credential]
+  distinct: cloud.action
+  count: 3
+  window: 30m
+false_positives:
+  - 'A developer who tries out Bedrock'
+  - 'A model gateway that refreshes its list of models'
+references:
+  - https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html
+  - https://attack.mitre.org/techniques/T1496/004/
+tests:
+  - name: 'list, check, use'
+    match: true
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'bedrock.amazonaws.com', cloud.action: 'ListFoundationModels', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 'bedrock.amazonaws.com', cloud.action: 'GetFoundationModelAvailability', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'bedrock.amazonaws.com', cloud.action: 'InvokeModel', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+  - name: 'application at work'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'bedrock.amazonaws.com', cloud.action: 'InvokeModel', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 'bedrock.amazonaws.com', cloud.action: 'InvokeModel', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'bedrock.amazonaws.com', cloud.action: 'InvokeModel', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:01:00Z', cloud.service: 'bedrock.amazonaws.com', cloud.action: 'InvokeModel', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:01:20Z', cloud.service: 'bedrock.amazonaws.com', cloud.action: 'InvokeModel', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:01:40Z', cloud.service: 'bedrock.amazonaws.com', cloud.action: 'InvokeModel', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+  - name: 'another service'
+    match: false
+    events:
+      - {time: '2026-12-01T10:00:00Z', cloud.service: 'sagemaker.amazonaws.com', cloud.action: 'InvokeModel', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:20Z', cloud.service: 'sagemaker.amazonaws.com', cloud.action: 'Converse', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}
+      - {time: '2026-12-01T10:00:40Z', cloud.service: 'sagemaker.amazonaws.com', cloud.action: 'ListFoundationModels', cloud.credential: 'AKIAIOSFODNN7EXAMPLE', cloud.principal: 'arn:aws:iam::111122223333:user/app', cloud.source_ip: '198.51.100.7'}

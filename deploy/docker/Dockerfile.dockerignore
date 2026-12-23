@@ -1,0 +1,16 @@
+# Only what the build needs. BuildKit reads this file because it is named after
+# the Dockerfile.
+*
+!go.mod
+!go.sum
+!LICENSE
+!NOTICE
+!THIRD_PARTY_NOTICES.md
+!bpf
+!cmd
+!detections
+!feeds
+!internal
+!testdata
+**/*_test.go
+internal/sensor/objects/*.o

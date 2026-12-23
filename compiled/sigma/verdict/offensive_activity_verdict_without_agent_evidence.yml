@@ -1,0 +1,22 @@
+title: Offensive activity verdict without agent evidence
+id: 45d08424-7286-43d8-aad1-c3bee16faaf0
+status: experimental
+description: The Syscadence engine saw offensive work in one session, from two or more independent observations, but not enough evidence that an AI agent drives it. A person or a script may be at work. The victim of an agent often shows only this side.
+references:
+    - https://github.com/theHabesa1/syscadence/blob/main/docs/design.md
+    - https://attack.mitre.org/techniques/T1059/
+author: Syscadence contributors
+tags:
+    - attack.execution
+    - attack.t1059
+logsource:
+    product: syscadence
+    service: verdict
+detection:
+    selection:
+        class: 'offensive-activity'
+    condition: selection
+falsepositives:
+    - An authorised penetration test or vulnerability scan
+    - An administrator who checks a system with security tools
+level: medium

@@ -1,0 +1,11 @@
+{
+  "saved_query": {
+    "name": "Syscadence: Service runs ten different shell commands",
+    "leql": {
+      "statement": "where(parent_process.name IIN [\"apache2\", \"apache2.exe\", \"caddy\", \"caddy.exe\", \"httpd\", \"httpd.exe\", \"lighttpd\", \"lighttpd.exe\", \"mariadbd\", \"mariadbd.exe\", \"mongod\", \"mongod.exe\", \"mysqld\", \"mysqld.exe\", \"nginx\", \"nginx.exe\", \"oracle\", \"oracle.exe\", \"php-cgi\", \"php-cgi.exe\", \"php-fpm\", \"php-fpm.exe\", \"php-fpm8.1\", \"php-fpm8.1.exe\", \"php-fpm8.2\", \"php-fpm8.2.exe\", \"php-fpm8.3\", \"php-fpm8.3.exe\", \"php-fpm8.4\", \"php-fpm8.4.exe\", \"postgres\", \"postgres.exe\", \"redis-server\", \"redis-server.exe\", \"sqlservr\", \"sqlservr.exe\", \"w3wp\", \"w3wp.exe\"] AND process.name IIN [\"ash\", \"ash.exe\", \"bash\", \"bash.exe\", \"busybox\", \"busybox.exe\", \"cmd\", \"cmd.exe\", \"dash\", \"dash.exe\", \"fish\", \"fish.exe\", \"ksh\", \"ksh.exe\", \"powershell\", \"powershell.exe\", \"pwsh\", \"pwsh.exe\", \"sh\", \"sh.exe\", \"zsh\", \"zsh.exe\"]) groupby(hostname, parent_process.name) calculate(unique:process.cmd_line) having(unique:process.cmd_line >= 10) sort(desc) limit(100)",
+      "during": {
+        "time_range": "last 1 day"
+      }
+    }
+  }
+}

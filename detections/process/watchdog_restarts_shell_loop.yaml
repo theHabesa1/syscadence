@@ -1,0 +1,33 @@
+id: ac1e3fd6-1b94-44cb-a309-32f0020acad5
+name: Watchdog restarts a shell script with setsid
+status: experimental
+description: >-
+  A command looks for a running script and starts it in a new session when it is gone. In the
+  intrusion that DIVD examined, a cron entry kept the root shell loops of the attacker alive like
+  this, once a minute.
+severity: medium
+attack: [T1053.003, T1059.004]
+tactics: [Persistence, Execution]
+source: process
+match:
+  all:
+    - {field: host.os, op: eq, value: linux}
+    - {field: process.command_line, op: regex, value: 'pgrep\s+-f\s+\S.*\|\|\s*(?:nohup\s+)?setsid\s+(?:\S*/)?(?:ba|da)?sh\s+\S'}
+false_positives:
+  - 'A home-made watchdog for a legitimate script. Service managers do not need one'
+references:
+  - https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf
+  - https://attack.mitre.org/techniques/T1053/003/
+tests:
+  - name: 'cron entry'
+    match: true
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: '/bin/sh -c pgrep -f /opt/app/worker.sh >/dev/null || setsid /bin/bash /opt/app/worker.sh'}
+  - name: 'check without a restart'
+    match: false
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: '/bin/sh -c pgrep -f nginx || echo down'}
+  - name: 'program in a new session'
+    match: false
+    events:
+      - {host.os: 'linux', host.name: 'web-01', process.name: 'sh', process.command_line: '/bin/sh -c setsid /usr/bin/backup --daily'}

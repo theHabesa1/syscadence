@@ -103,7 +103,7 @@ func (t *Tree[T]) Ensure(p *event.Process, at time.Time, isStart bool) (n *Node[
 	}
 	n = &Node[T]{Proc: *p, Born: at}
 	n.Proc.Parent = nil
-	n.Parent = t.parentOf(p, at)
+	n.Parent = t.parentOf(p, at, 0)
 	if n.Parent == n {
 		n.Parent = nil
 	}
@@ -133,7 +133,7 @@ func (t *Tree[T]) Ensure(p *event.Process, at time.Time, isStart bool) (n *Node[
 	return n, true
 }
 
-func (t *Tree[T]) parentOf(p *event.Process, at time.Time) *Node[T] {
+func (t *Tree[T]) parentOf(p *event.Process, at time.Time, depth int) *Node[T] {
 	if p.ParentUniqueID != "" {
 		if n := t.byUnique[p.ParentUniqueID]; n != nil {
 			return n
@@ -148,7 +148,11 @@ func (t *Tree[T]) parentOf(p *event.Process, at time.Time) *Node[T] {
 		inline.Parent = nil
 		if inline.PID != 0 && inline.PID != p.PID {
 			n := &Node[T]{Proc: inline, Born: at}
-			if gp := t.byPID[inline.PPID]; gp != nil && inline.PPID != 0 && gp.Proc.PID != p.PID {
+			if depth < 8 && p.Parent.Parent != nil {
+				if gp := t.parentOf(p.Parent, at, depth+1); gp != nil && gp.Proc.PID != p.PID {
+					n.Parent, n.depth = gp, gp.depth+1
+				}
+			} else if gp := t.byPID[inline.PPID]; gp != nil && inline.PPID != 0 && gp.Proc.PID != p.PID {
 				n.Parent, n.depth = gp, gp.depth+1
 			}
 			t.byPID[inline.PID] = n
