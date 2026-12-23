@@ -200,6 +200,7 @@ type kernel struct {
 	maps     map[string]*ebpf.Map
 	programs []*ebpf.Program
 	links    []link.Link
+	events   []*os.File // see everyCPU
 	missing  []string
 	since    uint64 // boot time from which on every fork has a record
 	logf     func(string, ...any)
@@ -211,6 +212,9 @@ func (k *kernel) miss(what string, err error) {
 }
 
 func (k *kernel) close() {
+	for _, f := range k.events {
+		_ = f.Close()
+	}
 	for _, l := range k.links {
 		_ = l.Close()
 	}
@@ -301,6 +305,13 @@ func (k *kernel) attach(spec *ebpf.CollectionSpec, p *ebpf.ProgramSpec, h hook, 
 	}
 	k.programs = append(k.programs, prog)
 	k.links = append(k.links, l)
+	if h.syscall != "" && needsEveryCPU() {
+		events, err := everyCPU(h.syscall)
+		if err != nil {
+			k.miss(h.provides+" on all but the first CPU", err)
+		}
+		k.events = append(k.events, events...)
+	}
 	return nil
 }
 
