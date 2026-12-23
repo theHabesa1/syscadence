@@ -9,7 +9,7 @@
 
 # --- eBPF objects ---------------------------------------------------------
 # The same compiler version as the workflow "kernel", so the bytes are the same.
-FROM --platform=$BUILDPLATFORM ubuntu:24.04 AS bpf
+FROM --platform=$BUILDPLATFORM ubuntu:26.04 AS bpf
 RUN apt-get update \
  && apt-get install -y --no-install-recommends clang-18 llvm-18 libbpf-dev linux-libc-dev make \
  && rm -rf /var/lib/apt/lists/*
