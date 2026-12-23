@@ -1,4 +1,5 @@
-# shellcheck shell=bash
+# shellcheck shell=bash disable=SC2034
+# (SC2034: the scripts that source this file use the variables set here.)
 # Shared parts of agent-session.sh and benign-session.sh. Source it, do not run
 # it. It needs bash.
 #
