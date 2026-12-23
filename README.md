@@ -75,7 +75,7 @@ The 34 rules in [detections/](detections) are the source. `syscadence compile` t
 ## What has not been verified
 
 - No SIEM tenant or cloud account was used. Queries follow the vendors' documentation and were not run by the vendors' tools.
-- **The eBPF sensor is not ready for use.** The [kernel workflow](.github/workflows/kernel.yml) compiles it and runs it on real kernels. It passes every live check on Linux 6.1, 6.6, 6.12 and 6.18. On the Ubuntu 24.04 kernel of the GitHub runners it loses some file events without counting them, and on the newest stable kernel it missed a signal event. Until that is fixed, use Tetragon, Falco or auditd as the source. Compiled objects are not in the repository yet, so the `ebpf` source does not start from a plain build.
+- **The eBPF sensor is new.** The [kernel workflow](.github/workflows/kernel.yml) runs it on real kernels. It passes every live check on Linux 6.1, 6.6, 6.12 and 6.18, and on the 7.0 kernel of Ubuntu 24.04 (x86-64 and arm64). On 7.3 it misses `kill` signals. Its cost under load and its behaviour with containers have not been measured. Tetragon, Falco or auditd can be the source instead.
 - Weights and thresholds are starting values. [docs/limitations.md](docs/limitations.md) lists the blind spots.
 
 ## Contributing
